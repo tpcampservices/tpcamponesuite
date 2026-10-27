@@ -18,9 +18,10 @@ export const Route = createFileRoute("/api/public/sso/entitlement")({
             : Response.json({ error: "unauthorized" }, { status: 401 });
         }
 
-        let body: { user_id?: unknown };
+        let body: { user_id?: unknown; workspace_id?: unknown; app_slug?: unknown };
         try {
           body = (await request.json()) as typeof body;
+          if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("invalid_body");
         } catch {
           return Response.json({ error: "invalid_body" }, { status: 400 });
         }
@@ -30,6 +31,31 @@ export const Route = createFileRoute("/api/public/sso/entitlement")({
           return Response.json({ error: "invalid_user_id" }, { status: 400 });
         }
 
+        if (Object.prototype.hasOwnProperty.call(body, "workspace_id")) {
+          const { isWorkspaceId } = await import("@/lib/sso-scope.core");
+          const { isAppSlug } = await import("@/lib/apps");
+          if (typeof body.workspace_id !== "string" || !isWorkspaceId(body.workspace_id))
+            return Response.json({ error: "invalid_workspace_id" }, { status: 400 });
+          if (!isWorkspaceId(userId))
+            return Response.json({ error: "invalid_user_id" }, { status: 400 });
+          if (typeof body.app_slug !== "string" || !isAppSlug(body.app_slug))
+            return Response.json({ error: "invalid_app_slug" }, { status: 400 });
+          const scopedAuth = childAppAuth(request, body.app_slug);
+          if (!scopedAuth.ok)
+            return Response.json({ error: scopedAuth.reason ?? "unauthorized" }, { status: scopedAuth.reason === "not_configured" ? 503 : 401 });
+          const { workspaceEntitlementFor, ScopedEntitlementError } = await import("@/lib/sso-entitlement.server");
+          try {
+            const result = await workspaceEntitlementFor(userId, body.workspace_id, body.app_slug);
+            return Response.json(result, { headers: { "Cache-Control": "no-store" } });
+          } catch (error) {
+            return Response.json({ error: error instanceof ScopedEntitlementError ? error.code : "service_unavailable" }, {
+              status: error instanceof ScopedEntitlementError ? error.httpStatus : 503,
+              headers: { "Cache-Control": "no-store" },
+            });
+          }
+        }
+
+        // Legacy resolver, refresh side effects, and success response remain exactly unchanged.
         const entitlement = await entitlementFor(userId);
         return Response.json(entitlement, { headers: { "Cache-Control": "no-store" } });
       },
