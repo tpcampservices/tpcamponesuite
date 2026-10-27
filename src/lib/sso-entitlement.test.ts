@@ -139,4 +139,10 @@ describe("D1A strict scoped resolver using real workspace authorization", () => 
     Object.assign(row("access_entitlements"), { status: "trial", access_expiry_date: null });
     expect((await workspaceEntitlementFor(USER, A, "catalog")).subscriptionStatus).toBe("trial");
   });
+  it("preserves existing no-expiry manual subscription periods", async () => {
+    Object.assign(row("access_entitlements"), { billing_period: "none", access_expiry_date: null });
+    const result = await workspaceEntitlementFor(USER, A, "catalog");
+    expect(result.billingPeriod).toBe("none"); expect(result.hasAccess).toBe(true);
+    expect(state.refresh).not.toHaveBeenCalled(); expect(state.writes).toBe(0);
+  });
 });

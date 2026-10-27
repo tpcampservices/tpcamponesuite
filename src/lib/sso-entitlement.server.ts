@@ -31,7 +31,7 @@ export async function readOnlyWorkspaceEntitlement(workspaceId: string): Promise
       (row.access_start_date && row.access_expiry_date && Date.parse(row.access_start_date) > Date.parse(row.access_expiry_date)) ||
       !Number.isSafeInteger(row.seats_extra) || row.seats_extra < 0 ||
       (row.seats_limit !== null && (!Number.isSafeInteger(row.seats_limit) || row.seats_limit < 0)) ||
-      (row.billing_period !== null && row.billing_period !== "monthly" && row.billing_period !== "yearly") ||
+      (row.billing_period !== null && row.billing_period !== "monthly" && row.billing_period !== "yearly" && row.billing_period !== "none") ||
       (row.allowed_apps !== null && (!Array.isArray(row.allowed_apps) || !row.allowed_apps.every((a) => typeof a === "string"))))
     throw new ScopedEntitlementError("invalid_subscription", 503);
   const derived = deriveAccess({ planId: row.plan_id, status: row.status, expiryDate: row.access_expiry_date });
