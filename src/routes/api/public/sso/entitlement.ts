@@ -11,7 +11,13 @@ export const Route = createFileRoute("/api/public/sso/entitlement")({
     handlers: {
       POST: async ({ request }) => {
         const { childAppAuth, entitlementFor } = await import("@/lib/sso.server");
-        const auth = childAppAuth(request);
+        // Discover scope without trusting it; authenticate before any resolver or customer read.
+        // A per-app-only key must work for v2 without first requiring the legacy suite key.
+        const candidate = await request.clone().json().catch(() => null) as { workspace_id?: unknown; app_slug?: unknown } | null;
+        const { isAppSlug: validApp } = await import("@/lib/apps");
+        const scopedApp = candidate && Object.prototype.hasOwnProperty.call(candidate, "workspace_id") &&
+          typeof candidate.app_slug === "string" && validApp(candidate.app_slug) ? candidate.app_slug : undefined;
+        const auth = childAppAuth(request, scopedApp);
         if (!auth.ok) {
           return auth.reason === "not_configured"
             ? Response.json({ error: "sso_key_not_configured" }, { status: 503 })
