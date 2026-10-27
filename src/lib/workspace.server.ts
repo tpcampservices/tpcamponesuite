@@ -74,13 +74,14 @@ export function emptyWorkspaceAccess(isPlatformSuperAdmin = false): WorkspaceAcc
   };
 }
 
-async function isPlatformSuperAdmin(userId: string) {
-  const { data } = await supabaseAdmin
+async function isPlatformSuperAdmin(userId: string, strictReadOnly = false) {
+  const { data, error } = await supabaseAdmin
     .from("user_roles")
     .select("role")
     .eq("user_id", userId)
     .eq("role", "super_admin")
     .maybeSingle();
+  if (strictReadOnly && error) throw new Error("Entitlement service unavailable");
   return Boolean(data);
 }
 
@@ -91,11 +92,12 @@ async function isPlatformSuperAdmin(userId: string) {
 export async function resolveWorkspaceAccess(
   userId: string,
   workspaceId: string,
+  strictReadOnly = false,
 ): Promise<WorkspaceAccess> {
-  const superAdmin = await isPlatformSuperAdmin(userId);
+  const superAdmin = await isPlatformSuperAdmin(userId, strictReadOnly);
   const base = emptyWorkspaceAccess(superAdmin);
 
-  const { data: membership } = await supabaseAdmin
+  const { data: membership, error: membershipError } = await supabaseAdmin
     .from("workspace_memberships")
     .select(
       "id, workspace_id, user_id, status, joined_at, role_id, workspace_roles(role_key, name, is_system), workspaces(id, name, slug, owner_user_id, status)",
@@ -104,6 +106,7 @@ export async function resolveWorkspaceAccess(
     .eq("user_id", userId)
     .maybeSingle();
 
+  if (strictReadOnly && membershipError) throw new Error("Entitlement service unavailable");
   if (!membership) return base;
 
   const role = membership.workspace_roles as unknown as {
@@ -149,11 +152,12 @@ export async function resolveWorkspaceAccess(
   // Only an active membership carries authority.
   if (status !== "active") return resolved;
 
-  const { data: appRows } = await supabaseAdmin
+  const { data: appRows, error: appRowsError } = await supabaseAdmin
     .from("workspace_member_app_access")
     .select("app_key, access_level")
     .eq("membership_id", membership.id);
 
+  if (strictReadOnly && appRowsError) throw new Error("Entitlement service unavailable");
   const appAccess = EMPTY_APP_ACCESS();
   for (const row of appRows ?? []) {
     if ((APP_KEYS as string[]).includes(row.app_key)) {
@@ -166,10 +170,11 @@ export async function resolveWorkspaceAccess(
   // Role permissions come from the stored mapping, with the code catalogue as the
   // fallback so a freshly seeded environment behaves identically.
   let permissions: PermissionKey[] = [];
-  const { data: rolePerms } = await supabaseAdmin
+  const { data: rolePerms, error: rolePermsError } = await supabaseAdmin
     .from("workspace_role_permissions")
     .select("workspace_permissions(permission_key)")
     .eq("role_id", membership.role_id);
+  if (strictReadOnly && rolePermsError) throw new Error("Entitlement service unavailable");
   permissions = (rolePerms ?? [])
     .map((r) => (r.workspace_permissions as unknown as { permission_key: string } | null))
     .filter((p): p is { permission_key: string } => Boolean(p))
@@ -185,10 +190,11 @@ export async function resolveWorkspaceAccess(
   // browser-supplied value. Owner and platform super admin are deliberately
   // exempt: their authority is structural and cannot be edited by an override.
   if (!resolved.isOwner && !superAdmin) {
-    const { data: overrideRows } = await supabaseAdmin
+    const { data: overrideRows, error: overrideRowsError } = await supabaseAdmin
       .from("workspace_member_permission_overrides")
       .select("effect, workspace_permissions(permission_key)")
       .eq("membership_id", membership.id);
+    if (strictReadOnly && overrideRowsError) throw new Error("Entitlement service unavailable");
     const overrides: MemberPermissionOverride[] = (overrideRows ?? [])
       .map((row) => ({
         key: (row.workspace_permissions as unknown as { permission_key: string } | null)
@@ -297,7 +303,11 @@ export async function listActiveWorkspaces(userId: string): Promise<WorkspaceSum
  * inherit the label's plan. A record with no workspace link still counts, so
  * subscriptions bought before workspaces existed keep working.
  */
-export async function workspaceEntitlementRow(workspaceId: string) {
+export async function workspaceEntitlementRow(workspaceId: string, strictReadOnly = false) {
+  if (strictReadOnly) {
+    const { readOnlyWorkspaceEntitlement } = await import("./sso-entitlement.server");
+    return readOnlyWorkspaceEntitlement(workspaceId);
+  }
   const { data: ws } = await supabaseAdmin
     .from("workspaces")
     .select("owner_user_id")
@@ -516,8 +526,8 @@ export async function resolveAuthorizedApps(userId: string): Promise<{
 }
 
 /** Apps the workspace subscription actually includes. */
-export async function entitledApps(workspaceId: string): Promise<AppSlug[]> {
-  const entitlement = await workspaceEntitlementRow(workspaceId);
+export async function entitledApps(workspaceId: string, strictReadOnly = false): Promise<AppSlug[]> {
+  const entitlement = await workspaceEntitlementRow(workspaceId, strictReadOnly);
   const allowed = entitlement?.allowed_apps;
   const registry = (APP_KEYS as AppSlug[]).filter((k) => {
     const app = APPS.find((a) => a.key === k);
@@ -613,14 +623,15 @@ export function isLegacySsoCandidate(record: { ssoEligible: boolean }): boolean 
  * status. This is what proves an account has been provisioned into the workspace
  * architecture — and therefore must never fall back to "the plan is active".
  */
-export async function listMembershipRecords(userId: string): Promise<MembershipRecord[]> {
-  const { data } = await supabaseAdmin
+export async function listMembershipRecords(userId: string, strictReadOnly = false): Promise<MembershipRecord[]> {
+  const { data, error } = await supabaseAdmin
     .from("workspace_memberships")
     .select(
       "id, workspace_id, status, workspace_roles(role_key, name), workspaces(status, sso_eligible)",
     )
     .eq("user_id", userId);
 
+  if (strictReadOnly && error) throw new Error("Entitlement service unavailable");
   return (data ?? []).map((row) => {
     const role = row.workspace_roles as unknown as { role_key: string; name: string } | null;
     const ws = row.workspaces as unknown as { status: string; sso_eligible: boolean } | null;
@@ -639,8 +650,9 @@ export async function listMembershipRecords(userId: string): Promise<MembershipR
 /** Entitlement facts for a workspace, read from the owner's single record. */
 export async function workspaceEntitlementSummary(
   workspaceId: string,
+  strictReadOnly = false,
 ): Promise<EntitlementSummary> {
-  const row = await workspaceEntitlementRow(workspaceId);
+  const row = await workspaceEntitlementRow(workspaceId, strictReadOnly);
   const status = (row?.access_status ?? "none") as EntitlementSummary["status"];
   return {
     hasAccess: status === "active",
@@ -770,6 +782,7 @@ export async function resolveWorkspaceAppAuthorization(
   userId: string,
   workspaceId: string,
   appSlug: string,
+  strictReadOnly = false,
 ): Promise<AppAuthorization> {
   const evaluatedAt = new Date().toISOString();
   const noEntitlement: EntitlementSummary = {
@@ -799,7 +812,7 @@ export async function resolveWorkspaceAppAuthorization(
   };
 
   if (!(APP_KEYS as string[]).includes(appSlug)) return invalid;
-  const record = (await listMembershipRecords(userId)).find(
+  const record = (await listMembershipRecords(userId, strictReadOnly)).find(
     (membership) => membership.workspaceId === workspaceId,
   );
   if (!record) {
@@ -810,8 +823,9 @@ export async function resolveWorkspaceAppAuthorization(
     userId,
     record,
     appSlug as AppSlug,
-    await isPlatformSuperAdmin(userId),
+    await isPlatformSuperAdmin(userId, strictReadOnly),
     evaluatedAt,
+    strictReadOnly,
   );
 }
 
@@ -839,9 +853,10 @@ async function evaluateWorkspaceApp(
   slug: AppSlug,
   superAdmin: boolean,
   evaluatedAt: string,
+  strictReadOnly = false,
 ): Promise<AppAuthorization> {
-  const access = await resolveWorkspaceAccess(userId, record.workspaceId);
-  const entitlement = await workspaceEntitlementSummary(record.workspaceId);
+  const access = await resolveWorkspaceAccess(userId, record.workspaceId, strictReadOnly);
+  const entitlement = await workspaceEntitlementSummary(record.workspaceId, strictReadOnly);
   const level: AppAccessLevel =
     access.isOwner || superAdmin ? "manage" : (access.appAccess[slug] ?? "no_access");
 
@@ -887,7 +902,7 @@ async function evaluateWorkspaceApp(
     return { ...detailed, accessLevel: "no_access", reason: "no_entitlement" };
   }
 
-  const entitled = await entitledApps(record.workspaceId);
+  const entitled = await entitledApps(record.workspaceId, strictReadOnly);
   if (!entitled.includes(slug)) {
     return { ...detailed, accessLevel: "no_access", reason: "app_not_in_plan" };
   }
