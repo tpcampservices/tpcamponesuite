@@ -808,7 +808,6 @@ export async function resolveWorkspaceAppAuthorization(
     entitlement: noEntitlement,
     legacyNoWorkspace: false,
     evaluatedAt,
-    strictReadOnly,
     reason: "invalid_app",
   };
 
