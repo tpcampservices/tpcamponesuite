@@ -1,8 +1,8 @@
 # Roadmap
 
 ## Stage D1A
-- [ ] Implement read-only workspace-scoped entitlement v2 with unchanged legacy refresh.
-- [ ] Verify mocked security/isolation tests, full suite, managed checks, and report; no publish or child-app changes.
+- [x] Implement read-only workspace-scoped entitlement v2 with unchanged legacy refresh.
+- [x] Verify mocked security/isolation tests, full suite, managed checks, and report; no publish or child-app changes.
 
 - [x] Make dashboard presentation workspace-aware for ordinary team members.
 - [x] Keep all displayed plan, role, seat, and per-app results scoped to one resolver-selected workspace.
