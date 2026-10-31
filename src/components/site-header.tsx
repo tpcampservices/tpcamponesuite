@@ -33,7 +33,7 @@ export function SiteHeader() {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
         <Link to="/" className="flex items-center gap-2.5">
           <img src="/logo.png" alt="TP-CAMP Services logo" className="h-9 w-9 rounded-md dark:invert" />
-          <span className="font-mono text-sm font-semibold tracking-[0.2em] text-foreground">
+          <span className="font-mono text-sm font-semibold tracking-[0.2em] text-foreground max-[360px]:hidden">
             TP-CAMP
           </span>
         </Link>

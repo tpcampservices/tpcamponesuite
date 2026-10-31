@@ -1,9 +1,9 @@
 # Roadmap
 
 ## Stage 1 — OneSuite dual-theme foundation
-- [ ] Add local theme preference, flash-free startup, and navigation switches.
-- [ ] Add light tokens while preserving the dark palette and existing layouts.
-- [ ] Verify desktop/mobile themes and persistence; report styling exceptions.
+- [x] Add local theme preference, flash-free startup, and navigation switches.
+- [x] Add light tokens while preserving the dark palette and existing layouts.
+- [x] Verify desktop/mobile themes and persistence; report styling exceptions.
 
 ## Stage D1A
 - [x] Implement read-only workspace-scoped entitlement v2 with unchanged legacy refresh.
