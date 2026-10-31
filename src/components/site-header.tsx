@@ -4,6 +4,7 @@ import { LogOut, Menu } from "lucide-react";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useSession } from "@/hooks/use-session";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const navItems: { to: string; label: string; exact?: boolean }[] = [
   { to: "/", label: "Home", exact: true },
@@ -31,8 +32,8 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
         <Link to="/" className="flex items-center gap-2.5">
-          <img src="/logo.png" alt="TP-CAMP Services logo" className="h-9 w-9 rounded-md invert" />
-          <span className="font-mono text-sm font-semibold tracking-[0.2em] text-foreground">
+          <img src="/logo.png" alt="TP-CAMP Services logo" className="h-9 w-9 rounded-md dark:invert" />
+          <span className="font-mono text-sm font-semibold tracking-[0.2em] text-foreground max-[360px]:hidden">
             TP-CAMP
           </span>
         </Link>
@@ -52,6 +53,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <ThemeToggle />
           {!loading && user ? (
             <>
               <Link

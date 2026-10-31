@@ -2,7 +2,7 @@
 @source "../src";
 @import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where(.dark, .dark *));
 
 /*
  * Design system definition.
@@ -63,9 +63,11 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-overlay: var(--overlay);
 }
 
 :root {
+  color-scheme: dark;
   --radius: 0.75rem;
   --background: oklch(0.15 0.02 210);
   --foreground: oklch(0.96 0.005 240);
@@ -115,6 +117,57 @@
   );
   --shadow-panel: 0 1px 0 0 oklch(1 0 0 / 0.04) inset, 0 24px 60px -30px oklch(0 0 0 / 0.8);
   --shadow-glow: 0 0 0 1px oklch(0.86 0.13 165 / 0.35), 0 30px 70px -35px oklch(0.86 0.13 165 / 0.45);
+  --featured-border: oklch(0.86 0.13 165 / 0.4);
+  --grid-dot: oklch(0.86 0.13 165 / 0.14);
+  --pulse: oklch(0.86 0.13 165 / 0.5);
+  --legal-text: oklch(0.86 0.01 230);
+  --overlay: oklch(0 0 0);
+}
+
+:root.light {
+  color-scheme: light;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.23 0.018 240);
+  --surface: oklch(0.98 0.004 240);
+  --surface-foreground: var(--foreground);
+  --card: oklch(1 0 0);
+  --card-foreground: var(--foreground);
+  --popover: oklch(1 0 0);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.48 0.1 165);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.95 0.007 240);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.96 0.005 240);
+  --muted-foreground: oklch(0.47 0.018 240);
+  --accent: oklch(0.48 0.1 165);
+  --accent-foreground: oklch(1 0 0);
+  --destructive: oklch(0.5 0.18 22);
+  --destructive-foreground: oklch(1 0 0);
+  --border: oklch(0.85 0.009 240);
+  --input: oklch(0.8 0.012 240);
+  --ring: var(--primary);
+  --chart-1: var(--primary);
+  --chart-2: oklch(0.5 0.12 230);
+  --chart-3: oklch(0.56 0.12 85);
+  --chart-4: oklch(0.5 0.16 320);
+  --chart-5: oklch(0.54 0.16 30);
+  --sidebar: oklch(0.98 0.004 240);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--secondary);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --gradient-hero: none;
+  --gradient-featured: linear-gradient(155deg, oklch(0.96 0.025 165), oklch(1 0 0) 60%);
+  --shadow-panel: 0 1px 0 0 oklch(1 0 0 / 0.5) inset, 0 24px 60px -30px oklch(0.23 0.018 240 / 0.16);
+  --shadow-glow: 0 0 0 1px oklch(0.48 0.1 165 / 0.2), 0 30px 70px -35px oklch(0.48 0.1 165 / 0.18);
+  --featured-border: oklch(0.48 0.1 165 / 0.4);
+  --grid-dot: oklch(0.48 0.1 165 / 0.12);
+  --pulse: oklch(0.48 0.1 165 / 0.4);
+  --legal-text: oklch(0.38 0.018 240);
 }
 
 @layer base {
@@ -149,7 +202,7 @@
 
 @utility panel-featured {
   border-radius: var(--radius-2xl);
-  border: 1px solid oklch(0.86 0.13 165 / 0.4);
+  border: 1px solid var(--featured-border);
   background-image: var(--gradient-featured);
   background-color: var(--color-card);
   box-shadow: var(--shadow-glow);
@@ -164,7 +217,7 @@
 }
 
 @utility grid-dot {
-  background-image: radial-gradient(oklch(0.86 0.13 165 / 0.14) 1px, transparent 1px);
+  background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
   background-size: 32px 32px;
 }
 
@@ -176,7 +229,7 @@
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    background: oklch(0.86 0.13 165 / 0.5);
+    background: var(--pulse);
     animation: status-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
   }
 }
@@ -198,8 +251,8 @@
 
 .legal-prose { line-height: 1.75; color: var(--color-foreground); }
 .legal-prose h3 { font-size: 1.3rem; font-weight: 600; margin-top: 2.5rem; margin-bottom: 0.75rem; }
-.legal-prose p { margin: 0.9rem 0; color: oklch(0.86 0.01 230); }
-.legal-prose ul, .legal-prose ol { margin: 0.9rem 0; padding-left: 1.4rem; list-style: disc; color: oklch(0.86 0.01 230); }
+.legal-prose p { margin: 0.9rem 0; color: var(--legal-text); }
+.legal-prose ul, .legal-prose ol { margin: 0.9rem 0; padding-left: 1.4rem; list-style: disc; color: var(--legal-text); }
 .legal-prose ol { list-style: decimal; }
 .legal-prose li { margin: 0.35rem 0; }
 .legal-prose a { color: var(--color-accent); text-decoration: underline; text-underline-offset: 3px; }
