@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 - OneSuite themes use semantic CSS tokens with a dark fallback and a local-only root theme provider plus pre-paint initialization; keep theme state independent of auth/SSO so presentation cannot affect access.
 - Launch theme forwarding decorates only an already-authorized URL with an exact validated theme query value; never store presentation preferences in SSO tickets or assertions, so access remains independent of theme.
+- Unit tests use the standalone Vitest configuration without the app's RPC transform so mocked tests execute real server-function validators and handlers rather than generated network stubs.
 - PayWise: inbound notify/callback only log to paywise_events (unique channel+dedupe_key); activation must re-verify via GET /payments/status server-side — payloads are unsigned.
 - Registration Identity (public.registration_identities, one row per workspace) is written only via server functions after an Owner/Administrator role check on the server-resolved workspace; not a splits.* permission, because it is OneSuite admin data.
 - Paid-order activation: every provider (PayPal, WAM, PayWise) goes through applyPaidOrder() with a VerifiedPayment planned by src/lib/paid-order.core.ts; the order's payment_provider must match the payment's provider, so one provider's metadata is never recorded as another's.
