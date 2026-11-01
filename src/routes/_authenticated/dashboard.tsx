@@ -12,6 +12,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { SiteHeader, SiteFooter } from "@/components/site-header";
+import { useTheme } from "@/components/theme-provider";
 import { suiteApps, BETA_LABEL } from "@/lib/tiers";
 import { getMyAccount } from "@/lib/account.functions";
 import { getAccessState } from "@/lib/billing.functions";
@@ -43,6 +44,7 @@ const formatDate = (value: string | number) =>
 
 function DashboardPage() {
   const launchApp = useServerFn(createAppLaunch);
+  const { theme } = useTheme();
   const [launching, setLaunching] = useState<string | null>(null);
 
   const openApp = async (slug: string) => {
@@ -54,7 +56,7 @@ function DashboardPage() {
     const tab = window.open("", "_blank");
     if (tab) tab.opener = null;
     try {
-      const res = await launchApp({ data: { appSlug: slug } });
+      const res = await launchApp({ data: { appSlug: slug, theme } });
       if (res.url) {
         if (tab) tab.location.href = res.url;
         else window.location.href = res.url;
