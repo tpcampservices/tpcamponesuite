@@ -1,5 +1,10 @@
 # Roadmap
 
+## Stage 2 — OneSuite launch theme forwarding
+- [x] Forward the active local theme only on already-authorized app launch URLs.
+- [x] Verify valid/invalid/missing themes, five destinations, unchanged access guards, and full regression suite (526/526).
+- [x] Report results and limitations for approval; no publishing or child-app changes. Signed-in launch URLs verified; child redirects intercepted before ticket redemption.
+
 ## Stage 1 — OneSuite dual-theme foundation
 - [x] Add local theme preference, flash-free startup, and navigation switches.
 - [x] Add light tokens while preserving the dark palette and existing layouts.

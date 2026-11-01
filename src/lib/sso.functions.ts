@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { validatedLaunchTheme, withLaunchTheme } from "@/lib/launch-theme.core";
 
 /**
  * Create a one-time launch link for a suite app. The signed-in OneSuite user
@@ -13,9 +14,10 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
  */
 export const createAppLaunch = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: { appSlug?: string; workspaceId?: string }) => ({
+  .inputValidator((data: { appSlug?: string; workspaceId?: string; theme?: unknown }) => ({
     appSlug: String(data?.appSlug ?? ""),
     workspaceId: data?.workspaceId === undefined ? null : String(data.workspaceId),
+    theme: validatedLaunchTheme(data?.theme),
   }))
   .handler(async ({ data, context }) => {
     const { mintTicket, workspaceSsoEligible } = await import("@/lib/sso.server");
@@ -53,5 +55,5 @@ export const createAppLaunch = createServerFn({ method: "POST" })
     }
 
     const ticket = await mintTicket(context.userId, data.appSlug, workspaceId);
-    return { url: ticket.url, reason: null };
+    return { url: withLaunchTheme(ticket.url, data.theme), reason: null };
   });
