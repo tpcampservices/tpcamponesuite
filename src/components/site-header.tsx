@@ -14,6 +14,7 @@ const navItems: { to: string; label: string; exact?: boolean }[] = [
   { to: "/downloads", label: "Downloads" },
   { to: "/resources", label: "Resources" },
   { to: "/support", label: "Support" },
+  { to: "/contact", label: "Contact" },
 ];
 
 export function SiteHeader() {
@@ -54,7 +55,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <ThemeToggle /><Link to="/trial" className="hidden rounded-lg bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground xl:inline-flex">Start Free Trial</Link>
+          <ThemeToggle /><Link to="/coming-soon" className="hidden rounded-lg border border-primary/60 px-4 py-2.5 text-xs font-semibold text-primary xl:inline-flex">Founding User</Link>
           {!loading && user ? (
             <>
               <Link

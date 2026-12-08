@@ -120,6 +120,13 @@
       "when": 1792463047037,
       "tag": "0016_workspace_bound_sso_tickets",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796749685228,
+      "tag": "0017_founding_users_and_consultations",
+      "breakpoints": true
     }
   ]
 }

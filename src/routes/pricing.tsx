@@ -10,6 +10,8 @@ import { useSession } from "@/hooks/use-session";
 import { WamStagingCheckout, useWamStagingAvailable } from "@/components/wam-staging-checkout";
 import { suiteApps, BETA_LABEL } from "@/lib/tiers";
 import { getQuote } from "@/lib/billing.functions";
+import { PUBLIC_PLAN_IDS } from "@/lib/campaign.core";
+import { ConsultTierButtons, CONSULT_TIERS } from "@/components/campaign/consult-tier";
 import {
   ADD_ONS,
   LIMIT_LABELS,
@@ -90,12 +92,12 @@ function PricingPage() {
             The right package for your next chapter.
           </h1>
           <p className="mt-5 max-w-2xl text-lg text-muted-foreground">
-            The original commercial packages are preserved. Every plan is a one-time payment for a fixed period. Nothing renews
+            Starter is available to buy directly. Pro and Institutional are tailored to your organisation through a consultation. Every licence is a one-time payment for a fixed period. Nothing renews
             automatically and you're never charged again. We remind you before your access ends
             and you renew when you're ready.
           </p>
 
-          <div className="mt-6 rounded-lg border border-primary/25 bg-primary/5 p-4 text-sm text-muted-foreground">30-day trial · All five applications · Starts at successful desktop activation. Desktop licences and trials are not yet issued through this website. <Link to="/trial" className="font-medium text-primary">Explore the trial</Link>.</div>
+          <div className="mt-6 rounded-lg border border-primary/25 bg-primary/5 p-4 text-sm text-muted-foreground">Founding Users who register by 3 January 2027, 11:59 PM AST qualify for 6 months free (subject to final approval); otherwise the trial is 30 days. All five applications · Starts at first successful desktop activation. Desktop licences and trials are not yet issued through this website. <Link to="/trial" className="font-medium text-primary">Explore the trial</Link>.</div>
           <div className="mt-7 flex flex-wrap gap-3">
             <div className="inline-flex items-center gap-1 rounded-full border border-border bg-surface p-1">
               {(["monthly", "yearly"] as BillingPeriod[]).map((p) => (
@@ -117,8 +119,9 @@ function PricingPage() {
         </section>
 
         <section id="plan" className="mx-auto max-w-6xl px-5 pb-6">
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {PLANS.map((p) => {
+          <div className="grid gap-5 md:grid-cols-3">
+            {PLANS.filter((p) => PUBLIC_PLAN_IDS.includes(p.id)).map((p) => {
+              const consult = p.id === "pro" || p.id === "institutional" ? p.id : null;
               const selected = p.id === planId;
               return (
                 <article
@@ -133,14 +136,23 @@ function PricingPage() {
                   <h2 className="text-lg font-semibold">{p.name}</h2>
                   <p className="mt-1 text-sm text-muted-foreground">{p.tagline}</p>
 
-                  <div className="mt-5 flex items-baseline gap-2">
-                    <span className="font-display text-3xl font-semibold">
-                      {formatMoney(currency, p.price[period][currency])}
-                    </span>
-                  </div>
-                  <p className="mt-1 font-mono text-xs tracking-wide text-muted-foreground">
-                    {currency} · {periodLabel} access
-                  </p>
+                  {consult ? (
+                    <>
+                      <p className="mt-5 font-display text-3xl font-semibold tracking-wide text-sky">{CONSULT_TIERS[consult].headline}</p>
+                      <p className="mt-1 font-mono text-xs tracking-wide text-muted-foreground">Tailored package · arranged through a consultation</p>
+                    </>
+                  ) : (
+                    <>
+                      <div className="mt-5 flex items-baseline gap-2">
+                        <span className="font-display text-3xl font-semibold">
+                          {formatMoney(currency, p.price[period][currency])}
+                        </span>
+                      </div>
+                      <p className="mt-1 font-mono text-xs tracking-wide text-muted-foreground">
+                        {currency} · {periodLabel} access
+                      </p>
+                    </>
+                  )}
 
                   <ul className="mt-5 space-y-2 text-sm">
                     {(Object.keys(LIMIT_LABELS) as (keyof PlanLimits)[]).map((metric) => (
@@ -156,16 +168,12 @@ function PricingPage() {
                     ))}
                   </ul>
 
-                  <button
-                    onClick={() => setPlanId(p.id)}
-                    className={`mt-6 rounded-lg px-4 py-2.5 text-sm font-semibold transition-opacity hover:opacity-90 ${
-                      selected
-                        ? "bg-primary text-primary-foreground"
-                        : "border border-border bg-surface text-foreground"
-                    }`}
+                  {consult ? <ConsultTierButtons plan={consult} /> : (<div className="mt-auto grid gap-2 pt-6"><Link to="/trial" className="rounded-lg border border-primary/50 px-4 py-2.5 text-center text-sm font-semibold text-primary">Start Free Trial</Link><button
+                    onClick={() => { setPlanId(p.id); document.getElementById("checkout-summary")?.scrollIntoView({ behavior: "smooth" }); }}
+                    className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
                   >
-                    {selected ? "Selected" : `Choose ${p.name}`}
-                  </button>
+                    Buy {p.name} Licence
+                  </button></div>)}
                 </article>
               );
             })}
@@ -250,7 +258,7 @@ function PricingPage() {
               </div>
             </article>
 
-            <aside className="panel-featured flex flex-col p-7">
+            <aside id="checkout-summary" className="panel-featured flex flex-col p-7">
               <p className="eyebrow">Your total</p>
               <p className="mt-3 text-xs text-muted-foreground">Existing website purchase options only; this does not issue a desktop licence.</p>
               <h2 className="mt-2 text-xl font-semibold">

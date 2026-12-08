@@ -74,6 +74,8 @@ export const createWamCheckout = createServerFn({ method: "POST" })
     const { ensureUserWorkspaceId } = await import("./workspace.server");
     const { trustedInviteOrigin } = await import("./invitation-links");
     const { getRequestHeader } = await import("@tanstack/react-start/server");
+    const { assertPlanCheckoutAllowed } = await import("./checkout-policy.server");
+    await assertPlanCheckoutAllowed(context, data.planId);
 
     return runWamCheckout(
       {

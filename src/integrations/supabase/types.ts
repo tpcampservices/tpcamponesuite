@@ -211,6 +211,76 @@ export type Database = {
         }
         Relationships: []
       }
+      consultation_requests: {
+        Row: {
+          campaign_id: string
+          company: string | null
+          country: string | null
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          meeting_preference: string | null
+          music_role: string | null
+          phone: string | null
+          plan_interest: string
+          preferred_contact_method: string
+          request_type: string
+          requirements: string
+          status: string
+          utm_campaign: string | null
+          utm_content: string | null
+          utm_medium: string | null
+          utm_source: string | null
+          utm_term: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_id?: string
+          company?: string | null
+          country?: string | null
+          created_at?: string
+          email: string
+          full_name: string
+          id?: string
+          meeting_preference?: string | null
+          music_role?: string | null
+          phone?: string | null
+          plan_interest: string
+          preferred_contact_method: string
+          request_type: string
+          requirements: string
+          status?: string
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          utm_term?: string | null
+        }
+        Update: {
+          campaign_id?: string
+          company?: string | null
+          country?: string | null
+          created_at?: string
+          email?: string
+          full_name?: string
+          id?: string
+          meeting_preference?: string | null
+          music_role?: string | null
+          phone?: string | null
+          plan_interest?: string
+          preferred_contact_method?: string
+          request_type?: string
+          requirements?: string
+          status?: string
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          utm_term?: string | null
+        }
+        Relationships: []
+      }
       contact_messages: {
         Row: {
           created_at: string
@@ -388,6 +458,79 @@ export type Database = {
           updated_at?: string
           user_id?: string
           workspace_id?: string | null
+        }
+        Relationships: []
+      }
+      founding_user_registrations: {
+        Row: {
+          campaign_id: string
+          country: string | null
+          email: string
+          email_normalized: string
+          full_name: string
+          id: string
+          landing_path: string | null
+          marketing_consent: boolean
+          marketing_consent_at: string | null
+          music_role: string | null
+          offer_type: string
+          promo_eligible: boolean
+          promo_terms_accepted: boolean
+          promo_terms_version: string
+          registered_at: string
+          status: string
+          utm_campaign: string | null
+          utm_content: string | null
+          utm_medium: string | null
+          utm_source: string | null
+          utm_term: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_id?: string
+          country?: string | null
+          email: string
+          email_normalized: string
+          full_name: string
+          id?: string
+          landing_path?: string | null
+          marketing_consent?: boolean
+          marketing_consent_at?: string | null
+          music_role?: string | null
+          offer_type?: string
+          promo_eligible?: boolean
+          promo_terms_accepted: boolean
+          promo_terms_version: string
+          registered_at?: string
+          status?: string
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          utm_term?: string | null
+        }
+        Update: {
+          campaign_id?: string
+          country?: string | null
+          email?: string
+          email_normalized?: string
+          full_name?: string
+          id?: string
+          landing_path?: string | null
+          marketing_consent?: boolean
+          marketing_consent_at?: string | null
+          music_role?: string | null
+          offer_type?: string
+          promo_eligible?: boolean
+          promo_terms_accepted?: boolean
+          promo_terms_version?: string
+          registered_at?: string
+          status?: string
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          utm_term?: string | null
         }
         Relationships: []
       }

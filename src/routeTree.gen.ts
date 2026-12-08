@@ -16,6 +16,7 @@ import { Route as AcceptableUseRouteImport } from './routes/acceptable-use'
 import { Route as AiTransparencyRouteImport } from './routes/ai-transparency'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CancellationRouteImport } from './routes/cancellation'
+import { Route as ComingSoonRouteImport } from './routes/coming-soon'
 import { Route as CompareRouteImport } from './routes/compare'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CookiesRouteImport } from './routes/cookies'
@@ -46,6 +47,7 @@ import { Route as ApplicationsAppRouteImport } from './routes/applications.$app'
 import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
 import { Route as AuthInviteRouteImport } from './routes/auth_.invite'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
+import { Route as AuthenticatedAdminCampaignRouteImport } from './routes/_authenticated/admin/campaign'
 import { Route as AuthenticatedAdminPaywiseRouteImport } from './routes/_authenticated/admin/paywise'
 import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin/settings'
 import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin/users'
@@ -100,6 +102,11 @@ const AuthRoute = AuthRouteImport.update({
 const CancellationRoute = CancellationRouteImport.update({
   id: '/cancellation',
   path: '/cancellation',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ComingSoonRoute = ComingSoonRouteImport.update({
+  id: '/coming-soon',
+  path: '/coming-soon',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CompareRoute = CompareRouteImport.update({
@@ -254,6 +261,12 @@ const InviteTokenRoute = InviteTokenRouteImport.update({
   path: '/invite/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAdminCampaignRoute =
+  AuthenticatedAdminCampaignRouteImport.update({
+    id: '/admin/campaign',
+    path: '/admin/campaign',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminPaywiseRoute =
   AuthenticatedAdminPaywiseRouteImport.update({
     id: '/admin/paywise',
@@ -378,6 +391,7 @@ export interface FileRoutesByFullPath {
   '/ai-transparency': typeof AiTransparencyRoute
   '/auth': typeof AuthRoute
   '/cancellation': typeof CancellationRoute
+  '/coming-soon': typeof ComingSoonRoute
   '/compare': typeof CompareRoute
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
@@ -408,6 +422,7 @@ export interface FileRoutesByFullPath {
   '/auth/invite': typeof AuthInviteRoute
   '/invite/$token': typeof InviteTokenRoute
   '/applications/': typeof ApplicationsIndexRoute
+  '/admin/campaign': typeof AuthenticatedAdminCampaignRoute
   '/admin/paywise': typeof AuthenticatedAdminPaywiseRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
@@ -437,6 +452,7 @@ export interface FileRoutesByTo {
   '/ai-transparency': typeof AiTransparencyRoute
   '/auth': typeof AuthRoute
   '/cancellation': typeof CancellationRoute
+  '/coming-soon': typeof ComingSoonRoute
   '/compare': typeof CompareRoute
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
@@ -467,6 +483,7 @@ export interface FileRoutesByTo {
   '/auth/invite': typeof AuthInviteRoute
   '/invite/$token': typeof InviteTokenRoute
   '/applications': typeof ApplicationsIndexRoute
+  '/admin/campaign': typeof AuthenticatedAdminCampaignRoute
   '/admin/paywise': typeof AuthenticatedAdminPaywiseRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
@@ -498,6 +515,7 @@ export interface FileRoutesById {
   '/ai-transparency': typeof AiTransparencyRoute
   '/auth': typeof AuthRoute
   '/cancellation': typeof CancellationRoute
+  '/coming-soon': typeof ComingSoonRoute
   '/compare': typeof CompareRoute
   '/contact': typeof ContactRoute
   '/cookies': typeof CookiesRoute
@@ -528,6 +546,7 @@ export interface FileRoutesById {
   '/auth_/invite': typeof AuthInviteRoute
   '/invite/$token': typeof InviteTokenRoute
   '/applications/': typeof ApplicationsIndexRoute
+  '/_authenticated/admin/campaign': typeof AuthenticatedAdminCampaignRoute
   '/_authenticated/admin/paywise': typeof AuthenticatedAdminPaywiseRoute
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRoute
@@ -559,6 +578,7 @@ export interface FileRouteTypes {
     | '/ai-transparency'
     | '/auth'
     | '/cancellation'
+    | '/coming-soon'
     | '/compare'
     | '/contact'
     | '/cookies'
@@ -589,6 +609,7 @@ export interface FileRouteTypes {
     | '/auth/invite'
     | '/invite/$token'
     | '/applications/'
+    | '/admin/campaign'
     | '/admin/paywise'
     | '/admin/settings'
     | '/admin/users'
@@ -618,6 +639,7 @@ export interface FileRouteTypes {
     | '/ai-transparency'
     | '/auth'
     | '/cancellation'
+    | '/coming-soon'
     | '/compare'
     | '/contact'
     | '/cookies'
@@ -648,6 +670,7 @@ export interface FileRouteTypes {
     | '/auth/invite'
     | '/invite/$token'
     | '/applications'
+    | '/admin/campaign'
     | '/admin/paywise'
     | '/admin/settings'
     | '/admin/users'
@@ -678,6 +701,7 @@ export interface FileRouteTypes {
     | '/ai-transparency'
     | '/auth'
     | '/cancellation'
+    | '/coming-soon'
     | '/compare'
     | '/contact'
     | '/cookies'
@@ -708,6 +732,7 @@ export interface FileRouteTypes {
     | '/auth_/invite'
     | '/invite/$token'
     | '/applications/'
+    | '/_authenticated/admin/campaign'
     | '/_authenticated/admin/paywise'
     | '/_authenticated/admin/settings'
     | '/_authenticated/admin/users'
@@ -739,6 +764,7 @@ export interface RootRouteChildren {
   AiTransparencyRoute: typeof AiTransparencyRoute
   AuthRoute: typeof AuthRoute
   CancellationRoute: typeof CancellationRoute
+  ComingSoonRoute: typeof ComingSoonRoute
   CompareRoute: typeof CompareRoute
   ContactRoute: typeof ContactRoute
   CookiesRoute: typeof CookiesRoute
@@ -830,6 +856,13 @@ declare module '@tanstack/react-router' {
       path: '/cancellation'
       fullPath: '/cancellation'
       preLoaderRoute: typeof CancellationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/coming-soon': {
+      id: '/coming-soon'
+      path: '/coming-soon'
+      fullPath: '/coming-soon'
+      preLoaderRoute: typeof ComingSoonRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/compare': {
@@ -1042,6 +1075,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InviteTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/admin/campaign': {
+      id: '/_authenticated/admin/campaign'
+      path: '/admin/campaign'
+      fullPath: '/admin/campaign'
+      preLoaderRoute: typeof AuthenticatedAdminCampaignRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/admin/paywise': {
       id: '/_authenticated/admin/paywise'
       path: '/admin/paywise'
@@ -1198,6 +1238,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedRegistrationsRoute: typeof AuthenticatedRegistrationsRoute
   AuthenticatedTeamRoute: typeof AuthenticatedTeamRoute
+  AuthenticatedAdminCampaignRoute: typeof AuthenticatedAdminCampaignRoute
   AuthenticatedAdminPaywiseRoute: typeof AuthenticatedAdminPaywiseRoute
   AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
   AuthenticatedAdminUsersRoute: typeof AuthenticatedAdminUsersRoute
@@ -1212,6 +1253,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedRegistrationsRoute: AuthenticatedRegistrationsRoute,
   AuthenticatedTeamRoute: AuthenticatedTeamRoute,
+  AuthenticatedAdminCampaignRoute: AuthenticatedAdminCampaignRoute,
   AuthenticatedAdminPaywiseRoute: AuthenticatedAdminPaywiseRoute,
   AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
   AuthenticatedAdminUsersRoute: AuthenticatedAdminUsersRoute,
@@ -1231,6 +1273,7 @@ const rootRouteChildren: RootRouteChildren = {
   AiTransparencyRoute: AiTransparencyRoute,
   AuthRoute: AuthRoute,
   CancellationRoute: CancellationRoute,
+  ComingSoonRoute: ComingSoonRoute,
   CompareRoute: CompareRoute,
   ContactRoute: ContactRoute,
   CookiesRoute: CookiesRoute,

@@ -3,7 +3,11 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Check } from "lucide-react";
 import { SiteHeader, SiteFooter } from "@/components/site-header";
 import { suiteApps, BETA_LABEL } from "@/lib/tiers";
-import { PLANS, LIMIT_LABELS, type PlanLimits } from "@/lib/plans";
+import { PLANS as ALL_PLANS, LIMIT_LABELS, type PlanLimits } from "@/lib/plans";
+import { PUBLIC_PLAN_IDS } from "@/lib/campaign.core";
+
+// Growth stays configured internally but is not publicly presented.
+const PLANS = ALL_PLANS.filter((p) => PUBLIC_PLAN_IDS.includes(p.id));
 
 export const Route = createFileRoute("/compare")({
   head: () => ({
@@ -31,10 +35,11 @@ const featureGroups: { group: string; rows: { label: string; key?: keyof PlanLim
     group: "Applications included",
     rows: [
       { label: "TP-CAMP Catalog — works, recordings, releases", included: true },
-      { label: "TP-CAMP Split Sheets — composition & master splits", included: true },
-      { label: "TP-CAMP Invoice — invoices, receipts & payables", included: true },
+      { label: "TP-CAMP Catalog — integrated Split Sheets", included: true },
       { label: "TP-CAMP Operations Hub — release campaigns & tasks", included: true },
-      { label: "TP-CAMP Finance — accounting, budgets & royalties", included: true },
+      { label: "TP-CAMP Contract Builder — music business agreements", included: true },
+      { label: "TP-CAMP Invoice Hub — invoices, receipts & payables", included: true },
+      { label: "TP-CAMP Finance Suite — accounting, budgets & royalties", included: true },
     ],
   },
   {
@@ -78,11 +83,11 @@ function ComparePage() {
         </p>
 
         <div className="panel mt-10 overflow-x-auto">
-          <table className="w-full min-w-[900px] table-fixed border-collapse text-sm">
+          <table className="w-full min-w-[720px] table-fixed border-collapse text-sm">
             <colgroup>
               <col className="w-[36%]" />
               {PLANS.map((plan) => (
-                <col key={plan.id} className="w-[16%]" />
+                <col key={plan.id} className="w-[21%]" />
               ))}
             </colgroup>
             <thead>
@@ -93,12 +98,20 @@ function ComparePage() {
                 {PLANS.map((p) => (
                   <th key={p.id} scope="col" className="p-5 text-center align-top">
                     <span className="block font-display text-base font-semibold">{p.name}</span>
-                    <span className="mt-2 block font-mono text-xs text-accent">
-                      USD ${p.price.yearly.USD.toLocaleString()} / yr
-                    </span>
-                    <span className="block font-mono text-[0.65rem] text-muted-foreground">
-                      or ${p.price.monthly.USD.toLocaleString()} / mo
-                    </span>
+                    {p.id === "starter" ? (
+                      <>
+                        <span className="mt-2 block font-mono text-xs text-accent">
+                          USD ${p.price.yearly.USD.toLocaleString()} / yr
+                        </span>
+                        <span className="block font-mono text-[0.65rem] text-muted-foreground">
+                          or ${p.price.monthly.USD.toLocaleString()} / mo
+                        </span>
+                      </>
+                    ) : (
+                      <span className="mt-2 block font-mono text-xs tracking-widest text-accent">
+                        {p.id === "pro" ? "LET'S TALK" : "LET'S CONNECT"}
+                      </span>
+                    )}
                   </th>
                 ))}
               </tr>

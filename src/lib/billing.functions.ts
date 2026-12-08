@@ -55,6 +55,8 @@ export const createOrder = createServerFn({ method: "POST" })
     if (!PAYPAL_CHECKOUT_ENABLED) {
       throw new Error("PayPal checkout is no longer available. Please contact TP-CAMP support.");
     }
+    const { assertPlanCheckoutAllowed } = await import("./checkout-policy.server");
+    await assertPlanCheckoutAllowed(context, data.planId);
     const price = quotePrice(data);
     if (!(await paypalOrdersConfigured())) {
       throw new Error("PayPal is not configured yet. Please contact TP-CAMP support.");

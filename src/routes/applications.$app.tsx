@@ -1,9 +1,9 @@
-import { createFileRoute, notFound, Link } from "@tanstack/react-router";
+import { createFileRoute, notFound, redirect, Link } from "@tanstack/react-router";
 import { Check, ArrowRight } from "lucide-react";
 import { MarketingShell, DesktopPreview, SectionIntro, TrialLink, ClosingCta } from "@/components/desktop/marketing";
-import { desktopProducts, marketingHead } from "@/lib/desktop-marketing";
+import { desktopProducts, legacyProductSlugs, marketingHead } from "@/lib/desktop-marketing";
 export const Route = createFileRoute("/applications/$app")({
-  loader: ({params}) => { const product = desktopProducts.find(p => p.slug === params.app); if (!product) throw notFound(); return { slug: product.slug, name: product.name, summary: product.summary }; },
+  loader: ({params}) => { const moved = legacyProductSlugs[params.app]; if (moved) throw redirect({ to: "/applications/$app", params: { app: moved }, statusCode: 301 }); const product = desktopProducts.find(p => p.slug === params.app); if (!product) throw notFound(); return { slug: product.slug, name: product.name, summary: product.summary }; },
   head: ({loaderData}) => marketingHead(loaderData?.name ?? "Application not found", loaderData?.summary ?? "Explore the TP-CAMP OneSuite desktop applications."),
   errorComponent: () => <MarketingShell><section className="commercial-section"><h1 className="text-3xl">This application page couldn’t load.</h1><Link to="/applications" className="mt-5 block text-primary">Browse applications</Link></section></MarketingShell>,
   notFoundComponent: () => <MarketingShell><section className="commercial-section"><h1 className="text-3xl">Application not found</h1><Link to="/applications" className="mt-5 block text-primary">Browse applications</Link></section></MarketingShell>,
