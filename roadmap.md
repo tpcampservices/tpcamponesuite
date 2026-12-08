@@ -2,9 +2,9 @@
 
 ## Phase W2 — Desktop commercial website
 - [x] Record recoverable source checkpoint and identify production dependencies.
-- [ ] Redevelop marketing pages, pricing presentation, downloads and protected account demonstration.
-- [ ] Verify routes, pricing, responsive themes, regression tests and deliver screenshots/report.
-- [ ] Verify desktop features and supply installers (awaiting repository access/release assets if unavailable).
+- [x] Redevelop marketing pages, pricing presentation, downloads and protected account demonstration.
+- [x] Verify routes, pricing, responsive themes, regression tests and deliver screenshots/report.
+- [ ] Replace mockups and finalise descriptions from the Codex desktop handover package (awaiting package).
 - [ ] Management review; no backend redevelopment or publication.
 
 ## Stage 2 — OneSuite launch theme forwarding

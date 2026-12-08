@@ -8,7 +8,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 
 const navItems: { to: string; label: string; exact?: boolean }[] = [
   { to: "/", label: "Home", exact: true },
-  { to: "/applications/", label: "Applications" },
+  { to: "/applications", label: "Applications" },
   { to: "/solutions", label: "Solutions" },
   { to: "/pricing", label: "Pricing" },
   { to: "/downloads", label: "Downloads" },
