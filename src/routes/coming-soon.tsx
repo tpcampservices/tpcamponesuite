@@ -3,7 +3,7 @@ import { Check, Monitor } from "lucide-react";
 import { MarketingShell } from "@/components/desktop/marketing";
 import { Countdown } from "@/components/campaign/countdown";
 import { FoundingForm } from "@/components/campaign/founding-form";
-import { LAUNCH_MS, PROMO_DEADLINE_MS } from "@/lib/campaign.core";
+import { LAUNCH_MS, PROMO_DEADLINE_MS, FOUNDING_ALLOWANCE_LINES } from "@/lib/campaign.core";
 import { desktopProducts, marketingHead } from "@/lib/desktop-marketing";
 
 export const Route = createFileRoute("/coming-soon")({
@@ -31,16 +31,16 @@ function ComingSoonPage() {
         <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-start">
           <div>
             <p className="eyebrow">Founding User campaign</p>
-            <h2 className="mt-4 text-3xl font-semibold sm:text-5xl"><span className="text-primary">6 MONTHS FREE</span><br />Exclusive Founding User Trial</h2>
-            <p className="mt-5 text-muted-foreground">Register before <strong className="text-foreground">3 January 2027, 11:59 PM AST (UTC-4)</strong> to qualify. After that, the standard trial is 30 days. Both trial periods begin at your first successful authorised desktop activation — not when you register.</p>
+            <h2 className="mt-4 text-3xl font-semibold sm:text-5xl"><span className="text-primary">6 MONTHS FREE</span><br />Exclusive Founding User Trial</h2><p className="mt-3 font-semibold text-foreground">Founding User Enhanced Access package</p>
+            <p className="mt-5 text-muted-foreground">Register before <strong className="text-foreground">3 January 2027, 11:59 PM AST (UTC-4)</strong> to qualify. Founding Users receive our enhanced-access allowances; after the deadline, the standard 30-day trial uses Starter allowances. Both trial periods begin at your first successful authorised desktop activation — not when you register.</p>
             <div className="mt-8 rounded-xl border border-border bg-card p-5">
               <p className="mb-3 font-mono text-xs tracking-widest text-muted-foreground uppercase">Founding User registration closes in</p>
               <Countdown targetMs={PROMO_DEADLINE_MS} label="Time until Founding User registration deadline" />
             </div>
             <ul className="mt-8 space-y-3 text-sm">
-              {["All five applications in one desktop suite", "No account needed to join the list", "No automatic charges — the trial never becomes a paid licence on its own"].map((t) => <li key={t} className="flex gap-3"><Check className="h-5 w-5 shrink-0 text-primary" />{t}</li>)}
+              {[...FOUNDING_ALLOWANCE_LINES, "No account needed to join the list", "No automatic charges — the trial never becomes a paid licence on its own"].map((t) => <li key={t} className="flex gap-3"><Check className="h-5 w-5 shrink-0 text-primary" />{t}</li>)}
             </ul>
-            <p className="mt-6 text-xs text-muted-foreground">The promotional offer remains subject to final management approval and licensing verification. Campaign ONESUITE-LAUNCH-2027.</p>
+            <p className="mt-6 text-xs text-muted-foreground">The promotional offer remains subject to final licensing verification and publication approval. Campaign ONESUITE-LAUNCH-2027.</p>
           </div>
           <FoundingForm />
         </div>

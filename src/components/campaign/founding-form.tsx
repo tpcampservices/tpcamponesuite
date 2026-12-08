@@ -39,7 +39,7 @@ export function FoundingForm() {
         <CheckCircle2 className="mx-auto h-10 w-10 text-primary" />
         <h3 className="mt-4 text-xl font-semibold">You're registered</h3>
         <p className="mt-2 text-sm text-muted-foreground">Registered {AST.format(new Date(m.data.registeredAt))} AST.</p>
-        <p className="mt-3 text-sm">{six ? "Your registration qualifies for the 6-month Founding User trial, subject to final approval." : "The Founding User period has closed; your registration qualifies for the standard 30-day trial."} Your trial begins at your first successful desktop activation.</p>
+        <p className="mt-3 text-sm">{six ? "Your registration qualifies for the 6-month Founding User trial with Enhanced Access, subject to final licensing verification and publication approval." : "The Founding User period has closed; your registration qualifies for the standard 30-day trial with Starter allowances."} Your trial begins at your first successful desktop activation.</p>
       </div>
     );
   }

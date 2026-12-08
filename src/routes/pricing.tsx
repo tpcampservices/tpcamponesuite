@@ -97,7 +97,7 @@ function PricingPage() {
             and you renew when you're ready.
           </p>
 
-          <div className="mt-6 rounded-lg border border-primary/25 bg-primary/5 p-4 text-sm text-muted-foreground">Founding Users who register by 3 January 2027, 11:59 PM AST qualify for 6 months free (subject to final approval); otherwise the trial is 30 days. All five applications · Starts at first successful desktop activation. Desktop licences and trials are not yet issued through this website. <Link to="/trial" className="font-medium text-primary">Explore the trial</Link>.</div>
+          <div className="mt-6 rounded-lg border border-primary/25 bg-primary/5 p-4 text-sm text-muted-foreground">Founding Users who register by 3 January 2027, 11:59 PM AST qualify for 6 months free with the Founding User Enhanced Access package — 300 catalogue records, 50 active projects, 10 contracts, 75 invoices and 500 finance transactions per month, Split Sheets included (subject to final licensing verification and publication approval). Otherwise the trial is 30 days with Starter allowances. All five applications · Starts at first successful desktop activation. Desktop licences and trials are not yet issued through this website. <Link to="/trial" className="font-medium text-primary">Explore the trial</Link>.</div>
           <div className="mt-7 flex flex-wrap gap-3">
             <div className="inline-flex items-center gap-1 rounded-full border border-border bg-surface p-1">
               {(["monthly", "yearly"] as BillingPeriod[]).map((p) => (

@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { PlanId } from "./plans";
 
 export const CAMPAIGN_ID = "ONESUITE-LAUNCH-2027";
-export const PROMO_TERMS_VERSION = "founding-2027-v1";
+export const PROMO_TERMS_VERSION = "founding-2027-v2";
 /** Promotional registration deadline: 3 January 2027, 11:59 PM AST (UTC-4). */
 export const PROMO_DEADLINE_ISO = "2027-01-03T23:59:59.999-04:00";
 /** Official launch: 4 January 2027, 00:00 AST (UTC-4). */
@@ -17,6 +17,28 @@ export type OfferType = "founding_6_months" | "standard_30_days";
 export function offerFor(atMs: number): OfferType {
   return atMs <= PROMO_DEADLINE_MS ? "founding_6_months" : "standard_30_days";
 }
+
+/**
+ * Trial package per offer (management amendment, 8 Dec 2026). Presentation and
+ * registration configuration only — never grants access, licences or entitlements.
+ * Founding Users receive Growth allowances, presented publicly as the Founding User
+ * enhanced-access package; Growth pricing and seat/device counts are not published.
+ */
+export type TrialPackage = {
+  packageKey: "growth" | "starter"; publicName: string; months: number | null; days: number | null;
+  allowances: { catalogueRecords: number; activeProjects: number; contractsPerMonth: number; invoicesPerMonth: number; financeTransactionsPerMonth: number };
+};
+export const FOUNDING_PACKAGE: TrialPackage = {
+  packageKey: "growth", publicName: "Founding User Enhanced Access", months: 6, days: null,
+  allowances: { catalogueRecords: 300, activeProjects: 50, contractsPerMonth: 10, invoicesPerMonth: 75, financeTransactionsPerMonth: 500 },
+};
+export function packageFor(offer: OfferType): TrialPackage | { packageKey: "starter"; publicName: string; months: null; days: 30 } {
+  return offer === "founding_6_months" ? FOUNDING_PACKAGE : { packageKey: "starter", publicName: "Starter", months: null, days: 30 };
+}
+export const FOUNDING_ALLOWANCE_LINES = [
+  "300 catalogue records", "50 active projects", "10 contracts per month", "75 invoices per month",
+  "500 finance transactions per month", "Split Sheets included", "All five integrated applications",
+] as const;
 
 export type Countdown = { days: number; hours: number; minutes: number; seconds: number; done: boolean };
 export function countdownTo(targetMs: number, nowMs: number): Countdown {

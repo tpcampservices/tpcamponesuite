@@ -67,3 +67,18 @@ describe("server checkout guard", () => {
     mod.__state.count = 0;
   });
 });
+
+import { packageFor } from "./campaign.core";
+describe("trial packages (management amendment)", () => {
+  it("Founding Users get Growth allowances", () => {
+    const p = packageFor("founding_6_months");
+    expect(p.packageKey).toBe("growth");
+    expect(p.months).toBe(6);
+    expect("allowances" in p && p.allowances).toEqual({ catalogueRecords: 300, activeProjects: 50, contractsPerMonth: 10, invoicesPerMonth: 75, financeTransactionsPerMonth: 500 });
+  });
+  it("standard trial stays Starter for 30 days", () => {
+    const p = packageFor("standard_30_days");
+    expect(p.packageKey).toBe("starter");
+    expect(p.days).toBe(30);
+  });
+});

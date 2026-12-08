@@ -51,7 +51,7 @@ function CampaignAdminPage() {
               <div className="panel mt-4 overflow-x-auto">
                 <table className="w-full min-w-[760px] text-sm">
                   <thead><tr className="border-b border-border text-left text-muted-foreground">{["Registered (UTC)", "Email", "Name", "Offer", "Marketing consent", "Source"].map((h) => <th key={h} className="p-3 font-medium">{h}</th>)}</tr></thead>
-                  <tbody>{data.founding.map((r) => <tr key={String(r["email"])} className="border-b border-border/50"><td className="p-3 font-mono text-xs">{String(r["registered_at"] ?? "")}</td><td className="p-3">{String(r["email"] ?? "")}</td><td className="p-3">{String(r["full_name"] ?? "")}</td><td className="p-3">{r["offer_type"] === "founding_6_months" ? "6 months" : "30 days"}</td><td className="p-3">{r["marketing_consent"] ? "Yes" : "No"}</td><td className="p-3 text-xs">{String(r["utm_source"] ?? "—")}</td></tr>)}</tbody>
+                  <tbody>{data.founding.map((r) => <tr key={String(r["email"])} className="border-b border-border/50"><td className="p-3 font-mono text-xs">{String(r["registered_at"] ?? "")}</td><td className="p-3">{String(r["email"] ?? "")}</td><td className="p-3">{String(r["full_name"] ?? "")}</td><td className="p-3">{r["offer_type"] === "founding_6_months" ? "6 months · Growth (Enhanced Access)" : "30 days · Starter"}</td><td className="p-3">{r["marketing_consent"] ? "Yes" : "No"}</td><td className="p-3 text-xs">{String(r["utm_source"] ?? "—")}</td></tr>)}</tbody>
                 </table>
               </div>
             </section>
