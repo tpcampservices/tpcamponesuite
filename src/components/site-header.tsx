@@ -8,11 +8,12 @@ import { ThemeToggle } from "@/components/theme-toggle";
 
 const navItems: { to: string; label: string; exact?: boolean }[] = [
   { to: "/", label: "Home", exact: true },
-  { to: "/about", label: "About" },
-  { to: "/services", label: "Services" },
+  { to: "/applications/", label: "Applications" },
+  { to: "/solutions", label: "Solutions" },
   { to: "/pricing", label: "Pricing" },
-  { to: "/compare", label: "Features" },
-  { to: "/contact", label: "Contact" },
+  { to: "/downloads", label: "Downloads" },
+  { to: "/resources", label: "Resources" },
+  { to: "/support", label: "Support" },
 ];
 
 export function SiteHeader() {
@@ -30,7 +31,7 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
+      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-5">
         <Link to="/" className="flex items-center gap-2.5">
           <img src="/logo.png" alt="TP-CAMP Services logo" className="h-9 w-9 rounded-md dark:invert" />
           <span className="font-mono text-sm font-semibold tracking-[0.2em] text-foreground max-[360px]:hidden">
@@ -44,7 +45,7 @@ export function SiteHeader() {
               key={item.to}
               to={item.to}
               activeOptions={item.exact ? { exact: true } : undefined}
-              className="rounded-md px-3 py-2 text-muted-foreground transition-colors hover:text-foreground"
+              className="rounded-md px-2 py-2 text-muted-foreground transition-colors hover:text-foreground"
               activeProps={{ className: "text-foreground" }}
             >
               {item.label}
@@ -53,14 +54,14 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <ThemeToggle />
+          <ThemeToggle /><Link to="/trial" className="hidden rounded-lg bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground xl:inline-flex">Start Free Trial</Link>
           {!loading && user ? (
             <>
               <Link
-                to="/dashboard"
+                to="/account"
                 className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
               >
-                Dashboard
+                My Account
               </Link>
               <button
                 onClick={handleSignOut}
@@ -75,7 +76,7 @@ export function SiteHeader() {
               to="/auth"
               className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
             >
-              Sign in
+              My Account
             </Link>
           )}
           <button
@@ -109,41 +110,5 @@ export function SiteHeader() {
 }
 
 export function SiteFooter() {
-  return (
-    <footer className="border-t border-border/60 py-10">
-      <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 text-sm text-muted-foreground">
-        <p className="font-mono text-xs tracking-[0.2em] text-accent">
-          TP-CAMP ONESUITE · BETA VERSION V1.0
-        </p>
-        <p>
-          Run your music business—not just your music. Built in Trinidad and Tobago for Caribbean
-          artists and the world by extension.
-        </p>
-        <div className="flex flex-wrap gap-4 pt-2">
-          <Link to="/about" className="hover:text-foreground">
-            About
-          </Link>
-          <Link to="/services" className="hover:text-foreground">
-            Services
-          </Link>
-          <Link to="/pricing" className="hover:text-foreground">
-            Pricing
-          </Link>
-          <Link to="/contact" className="hover:text-foreground">
-            Contact
-          </Link>
-        </div>
-        <nav aria-label="Legal" className="pt-4">
-          <p className="font-mono text-xs tracking-[0.2em] text-accent">LEGAL</p>
-          <div className="flex flex-wrap gap-4 pt-2">
-            <a href="/legal" className="hover:text-foreground">Legal &amp; Policies</a>
-            <a href="/privacy" className="hover:text-foreground">Privacy Policy</a>
-            <a href="/terms" className="hover:text-foreground">Terms of Service</a>
-            <a href="/refunds" className="hover:text-foreground">Refund Policy</a>
-            <a href="/cancellation" className="hover:text-foreground">Cancellation Policy</a>
-          </div>
-        </nav>
-      </div>
-    </footer>
-  );
+  return <footer className="border-t border-border bg-surface px-5 pt-14 pb-7"><div className="mx-auto max-w-7xl"><div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4"><div><p className="font-mono text-sm font-semibold tracking-[0.2em]">TP-CAMP ONESUITE</p><p className="mt-4 text-sm leading-relaxed text-muted-foreground">Your music business, connected.<br />One professional desktop suite.</p><p className="mt-5 text-xs text-muted-foreground">Built in Trinidad and Tobago.<br />For the Caribbean and the world.</p></div><div><h2 className="text-sm font-semibold">Applications</h2><div className="mt-4 space-y-3 text-sm text-muted-foreground">{[{slug: "catalogue", name: "Catalogue"}, {slug: "split-sheets", name: "Split Sheets"}, {slug: "operations", name: "Operations Hub"}, {slug: "finance", name: "Finance"}, {slug: "invoice", name: "Invoice"}].map(app => <Link key={app.slug} to="/applications/$app" params={{ app: app.slug }} className="block hover:text-primary">{app.name}</Link>)}</div></div><div><h2 className="text-sm font-semibold">Explore & support</h2><div className="mt-4 space-y-3 text-sm text-muted-foreground"><Link to="/about" className="block">About TP-CAMP</Link><Link to="/pricing" className="block">Pricing</Link><Link to="/downloads" className="block">Downloads</Link><Link to="/resources" className="block">Resources</Link><Link to="/support" className="block">Support</Link><Link to="/contact" className="block">Contact us</Link></div></div><nav aria-label="Legal"><h2 className="text-sm font-semibold">Legal & policies</h2><div className="mt-4 space-y-3 text-sm text-muted-foreground"><Link to="/privacy" className="block">Privacy Policy</Link><Link to="/terms" className="block">Terms & Conditions</Link><Link to="/software-licence" className="block">Software Licence Agreement</Link><Link to="/cookies" className="block">Cookie Policy</Link><Link to="/refunds" className="block">Refund Policy</Link><Link to="/legal" className="block">All policies</Link></div></nav></div><div className="mt-12 flex flex-wrap justify-between gap-3 border-t border-border pt-6 text-xs text-muted-foreground"><p>TP-CAMP OneSuite · Music business software</p><p>Fixed-term licences. Manual renewal. No automatic charges.</p></div></div></footer>;
 }

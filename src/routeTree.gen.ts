@@ -21,19 +21,28 @@ import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CookiesRouteImport } from './routes/cookies'
 import { Route as CopyrightRouteImport } from './routes/copyright'
 import { Route as DataRetentionRouteImport } from './routes/data-retention'
+import { Route as DownloadsRouteImport } from './routes/downloads'
 import { Route as LegalRouteImport } from './routes/legal'
 import { Route as PaymentSuccessRouteImport } from './routes/payment-success'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RefundsRouteImport } from './routes/refunds'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as ResourcesRouteImport } from './routes/resources'
 import { Route as SecurityRouteImport } from './routes/security'
 import { Route as ServicesRouteImport } from './routes/services'
+import { Route as SoftwareLicenceRouteImport } from './routes/software-licence'
+import { Route as SolutionsRouteImport } from './routes/solutions'
+import { Route as SupportRouteImport } from './routes/support'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as TrialRouteImport } from './routes/trial'
+import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedBusinessProfileRouteImport } from './routes/_authenticated/business-profile'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedRegistrationsRouteImport } from './routes/_authenticated/registrations'
 import { Route as AuthenticatedTeamRouteImport } from './routes/_authenticated/team'
+import { Route as ApplicationsIndexRouteImport } from './routes/applications.index'
+import { Route as ApplicationsAppRouteImport } from './routes/applications.$app'
 import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
 import { Route as AuthInviteRouteImport } from './routes/auth_.invite'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
@@ -118,6 +127,11 @@ const DataRetentionRoute = DataRetentionRouteImport.update({
   path: '/data-retention',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DownloadsRoute = DownloadsRouteImport.update({
+  id: '/downloads',
+  path: '/downloads',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LegalRoute = LegalRouteImport.update({
   id: '/legal',
   path: '/legal',
@@ -148,6 +162,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResourcesRoute = ResourcesRouteImport.update({
+  id: '/resources',
+  path: '/resources',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SecurityRoute = SecurityRouteImport.update({
   id: '/security',
   path: '/security',
@@ -158,10 +177,35 @@ const ServicesRoute = ServicesRouteImport.update({
   path: '/services',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SoftwareLicenceRoute = SoftwareLicenceRouteImport.update({
+  id: '/software-licence',
+  path: '/software-licence',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SolutionsRoute = SolutionsRouteImport.update({
+  id: '/solutions',
+  path: '/solutions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SupportRoute = SupportRouteImport.update({
+  id: '/support',
+  path: '/support',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
   getParentRoute: () => rootRouteImport,
+} as any)
+const TrialRoute = TrialRouteImport.update({
+  id: '/trial',
+  path: '/trial',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedBusinessProfileRoute =
   AuthenticatedBusinessProfileRouteImport.update({
@@ -184,6 +228,16 @@ const AuthenticatedTeamRoute = AuthenticatedTeamRouteImport.update({
   id: '/team',
   path: '/team',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const ApplicationsIndexRoute = ApplicationsIndexRouteImport.update({
+  id: '/applications/',
+  path: '/applications/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApplicationsAppRoute = ApplicationsAppRouteImport.update({
+  id: '/applications/$app',
+  path: '/applications/$app',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
   id: '/auth_/callback',
@@ -329,22 +383,31 @@ export interface FileRoutesByFullPath {
   '/cookies': typeof CookiesRoute
   '/copyright': typeof CopyrightRoute
   '/data-retention': typeof DataRetentionRoute
+  '/downloads': typeof DownloadsRoute
   '/legal': typeof LegalRoute
   '/payment-success': typeof PaymentSuccessRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/refunds': typeof RefundsRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/resources': typeof ResourcesRoute
   '/security': typeof SecurityRoute
   '/services': typeof ServicesRoute
+  '/software-licence': typeof SoftwareLicenceRoute
+  '/solutions': typeof SolutionsRoute
+  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
+  '/trial': typeof TrialRoute
+  '/account': typeof AuthenticatedAccountRoute
   '/business-profile': typeof AuthenticatedBusinessProfileRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/registrations': typeof AuthenticatedRegistrationsRoute
   '/team': typeof AuthenticatedTeamRoute
+  '/applications/$app': typeof ApplicationsAppRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/invite': typeof AuthInviteRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/applications/': typeof ApplicationsIndexRoute
   '/admin/paywise': typeof AuthenticatedAdminPaywiseRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
@@ -379,22 +442,31 @@ export interface FileRoutesByTo {
   '/cookies': typeof CookiesRoute
   '/copyright': typeof CopyrightRoute
   '/data-retention': typeof DataRetentionRoute
+  '/downloads': typeof DownloadsRoute
   '/legal': typeof LegalRoute
   '/payment-success': typeof PaymentSuccessRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/refunds': typeof RefundsRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/resources': typeof ResourcesRoute
   '/security': typeof SecurityRoute
   '/services': typeof ServicesRoute
+  '/software-licence': typeof SoftwareLicenceRoute
+  '/solutions': typeof SolutionsRoute
+  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
+  '/trial': typeof TrialRoute
+  '/account': typeof AuthenticatedAccountRoute
   '/business-profile': typeof AuthenticatedBusinessProfileRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/registrations': typeof AuthenticatedRegistrationsRoute
   '/team': typeof AuthenticatedTeamRoute
+  '/applications/$app': typeof ApplicationsAppRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/invite': typeof AuthInviteRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/applications': typeof ApplicationsIndexRoute
   '/admin/paywise': typeof AuthenticatedAdminPaywiseRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
@@ -431,22 +503,31 @@ export interface FileRoutesById {
   '/cookies': typeof CookiesRoute
   '/copyright': typeof CopyrightRoute
   '/data-retention': typeof DataRetentionRoute
+  '/downloads': typeof DownloadsRoute
   '/legal': typeof LegalRoute
   '/payment-success': typeof PaymentSuccessRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/refunds': typeof RefundsRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/resources': typeof ResourcesRoute
   '/security': typeof SecurityRoute
   '/services': typeof ServicesRoute
+  '/software-licence': typeof SoftwareLicenceRoute
+  '/solutions': typeof SolutionsRoute
+  '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
+  '/trial': typeof TrialRoute
+  '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/business-profile': typeof AuthenticatedBusinessProfileRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/registrations': typeof AuthenticatedRegistrationsRoute
   '/_authenticated/team': typeof AuthenticatedTeamRoute
+  '/applications/$app': typeof ApplicationsAppRoute
   '/auth_/callback': typeof AuthCallbackRoute
   '/auth_/invite': typeof AuthInviteRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/applications/': typeof ApplicationsIndexRoute
   '/_authenticated/admin/paywise': typeof AuthenticatedAdminPaywiseRoute
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRoute
@@ -483,22 +564,31 @@ export interface FileRouteTypes {
     | '/cookies'
     | '/copyright'
     | '/data-retention'
+    | '/downloads'
     | '/legal'
     | '/payment-success'
     | '/pricing'
     | '/privacy'
     | '/refunds'
     | '/reset-password'
+    | '/resources'
     | '/security'
     | '/services'
+    | '/software-licence'
+    | '/solutions'
+    | '/support'
     | '/terms'
+    | '/trial'
+    | '/account'
     | '/business-profile'
     | '/dashboard'
     | '/registrations'
     | '/team'
+    | '/applications/$app'
     | '/auth/callback'
     | '/auth/invite'
     | '/invite/$token'
+    | '/applications/'
     | '/admin/paywise'
     | '/admin/settings'
     | '/admin/users'
@@ -533,22 +623,31 @@ export interface FileRouteTypes {
     | '/cookies'
     | '/copyright'
     | '/data-retention'
+    | '/downloads'
     | '/legal'
     | '/payment-success'
     | '/pricing'
     | '/privacy'
     | '/refunds'
     | '/reset-password'
+    | '/resources'
     | '/security'
     | '/services'
+    | '/software-licence'
+    | '/solutions'
+    | '/support'
     | '/terms'
+    | '/trial'
+    | '/account'
     | '/business-profile'
     | '/dashboard'
     | '/registrations'
     | '/team'
+    | '/applications/$app'
     | '/auth/callback'
     | '/auth/invite'
     | '/invite/$token'
+    | '/applications'
     | '/admin/paywise'
     | '/admin/settings'
     | '/admin/users'
@@ -584,22 +683,31 @@ export interface FileRouteTypes {
     | '/cookies'
     | '/copyright'
     | '/data-retention'
+    | '/downloads'
     | '/legal'
     | '/payment-success'
     | '/pricing'
     | '/privacy'
     | '/refunds'
     | '/reset-password'
+    | '/resources'
     | '/security'
     | '/services'
+    | '/software-licence'
+    | '/solutions'
+    | '/support'
     | '/terms'
+    | '/trial'
+    | '/_authenticated/account'
     | '/_authenticated/business-profile'
     | '/_authenticated/dashboard'
     | '/_authenticated/registrations'
     | '/_authenticated/team'
+    | '/applications/$app'
     | '/auth_/callback'
     | '/auth_/invite'
     | '/invite/$token'
+    | '/applications/'
     | '/_authenticated/admin/paywise'
     | '/_authenticated/admin/settings'
     | '/_authenticated/admin/users'
@@ -636,18 +744,26 @@ export interface RootRouteChildren {
   CookiesRoute: typeof CookiesRoute
   CopyrightRoute: typeof CopyrightRoute
   DataRetentionRoute: typeof DataRetentionRoute
+  DownloadsRoute: typeof DownloadsRoute
   LegalRoute: typeof LegalRoute
   PaymentSuccessRoute: typeof PaymentSuccessRoute
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
   RefundsRoute: typeof RefundsRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ResourcesRoute: typeof ResourcesRoute
   SecurityRoute: typeof SecurityRoute
   ServicesRoute: typeof ServicesRoute
+  SoftwareLicenceRoute: typeof SoftwareLicenceRoute
+  SolutionsRoute: typeof SolutionsRoute
+  SupportRoute: typeof SupportRoute
   TermsRoute: typeof TermsRoute
+  TrialRoute: typeof TrialRoute
+  ApplicationsAppRoute: typeof ApplicationsAppRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthInviteRoute: typeof AuthInviteRoute
   InviteTokenRoute: typeof InviteTokenRoute
+  ApplicationsIndexRoute: typeof ApplicationsIndexRoute
   PaymentPaywiseErrorRoute: typeof PaymentPaywiseErrorRoute
   PaymentPaywiseSuccessRoute: typeof PaymentPaywiseSuccessRoute
   PaymentWamResultRoute: typeof PaymentWamResultRoute
@@ -751,6 +867,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DataRetentionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/downloads': {
+      id: '/downloads'
+      path: '/downloads'
+      fullPath: '/downloads'
+      preLoaderRoute: typeof DownloadsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/legal': {
       id: '/legal'
       path: '/legal'
@@ -793,6 +916,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/resources': {
+      id: '/resources'
+      path: '/resources'
+      fullPath: '/resources'
+      preLoaderRoute: typeof ResourcesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/security': {
       id: '/security'
       path: '/security'
@@ -807,12 +937,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ServicesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/software-licence': {
+      id: '/software-licence'
+      path: '/software-licence'
+      fullPath: '/software-licence'
+      preLoaderRoute: typeof SoftwareLicenceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/solutions': {
+      id: '/solutions'
+      path: '/solutions'
+      fullPath: '/solutions'
+      preLoaderRoute: typeof SolutionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/support': {
+      id: '/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof SupportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/terms': {
       id: '/terms'
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/trial': {
+      id: '/trial'
+      path: '/trial'
+      fullPath: '/trial'
+      preLoaderRoute: typeof TrialRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/account': {
+      id: '/_authenticated/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AuthenticatedAccountRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/business-profile': {
       id: '/_authenticated/business-profile'
@@ -841,6 +1006,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/team'
       preLoaderRoute: typeof AuthenticatedTeamRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/applications/': {
+      id: '/applications/'
+      path: '/applications'
+      fullPath: '/applications/'
+      preLoaderRoute: typeof ApplicationsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/applications/$app': {
+      id: '/applications/$app'
+      path: '/applications/$app'
+      fullPath: '/applications/$app'
+      preLoaderRoute: typeof ApplicationsAppRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/auth_/callback': {
       id: '/auth_/callback'
@@ -1014,6 +1193,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
   AuthenticatedBusinessProfileRoute: typeof AuthenticatedBusinessProfileRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedRegistrationsRoute: typeof AuthenticatedRegistrationsRoute
@@ -1027,6 +1207,7 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAccountRoute: AuthenticatedAccountRoute,
   AuthenticatedBusinessProfileRoute: AuthenticatedBusinessProfileRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedRegistrationsRoute: AuthenticatedRegistrationsRoute,
@@ -1055,18 +1236,26 @@ const rootRouteChildren: RootRouteChildren = {
   CookiesRoute: CookiesRoute,
   CopyrightRoute: CopyrightRoute,
   DataRetentionRoute: DataRetentionRoute,
+  DownloadsRoute: DownloadsRoute,
   LegalRoute: LegalRoute,
   PaymentSuccessRoute: PaymentSuccessRoute,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
   RefundsRoute: RefundsRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ResourcesRoute: ResourcesRoute,
   SecurityRoute: SecurityRoute,
   ServicesRoute: ServicesRoute,
+  SoftwareLicenceRoute: SoftwareLicenceRoute,
+  SolutionsRoute: SolutionsRoute,
+  SupportRoute: SupportRoute,
   TermsRoute: TermsRoute,
+  TrialRoute: TrialRoute,
+  ApplicationsAppRoute: ApplicationsAppRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   AuthInviteRoute: AuthInviteRoute,
   InviteTokenRoute: InviteTokenRoute,
+  ApplicationsIndexRoute: ApplicationsIndexRoute,
   PaymentPaywiseErrorRoute: PaymentPaywiseErrorRoute,
   PaymentPaywiseSuccessRoute: PaymentPaywiseSuccessRoute,
   PaymentWamResultRoute: PaymentWamResultRoute,

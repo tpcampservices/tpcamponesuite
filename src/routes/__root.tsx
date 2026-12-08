@@ -80,8 +80,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "TP-CAMP Suite" },
-      { name: "description", content: "Music rights, campaign and finance software suite." },
+      { title: "TP-CAMP OneSuite — Music Business Desktop Software" },
+      { name: "description", content: "Five integrated desktop applications for your music business. Fixed-term licences, manual renewal, and a 30-day activation trial." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

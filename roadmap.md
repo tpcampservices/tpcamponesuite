@@ -1,5 +1,12 @@
 # Roadmap
 
+## Phase W2 — Desktop commercial website
+- [x] Record recoverable source checkpoint and identify production dependencies.
+- [ ] Redevelop marketing pages, pricing presentation, downloads and protected account demonstration.
+- [ ] Verify routes, pricing, responsive themes, regression tests and deliver screenshots/report.
+- [ ] Verify desktop features and supply installers (awaiting repository access/release assets if unavailable).
+- [ ] Management review; no backend redevelopment or publication.
+
 ## Stage 2 — OneSuite launch theme forwarding
 - [x] Forward the active local theme only on already-authorized app launch URLs.
 - [x] Verify valid/invalid/missing themes, five destinations, unchanged access guards, and full regression suite (526/526).

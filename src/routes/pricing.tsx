@@ -85,16 +85,17 @@ function PricingPage() {
       <SiteHeader />
       <main>
         <section className="mx-auto max-w-6xl px-5 pt-16 pb-8">
-          <p className="eyebrow">{BETA_LABEL} · Fixed-term access · manual renewal</p>
+          <p className="eyebrow">Desktop software · Fixed-term packages · manual renewal</p>
           <h1 className="mt-4 max-w-3xl text-4xl leading-tight font-semibold sm:text-5xl">
-            Pay once for the access period you choose.
+            The right package for your next chapter.
           </h1>
           <p className="mt-5 max-w-2xl text-lg text-muted-foreground">
-            Every plan is a one-time payment for a fixed access period. Nothing renews
+            The original commercial packages are preserved. Every plan is a one-time payment for a fixed period. Nothing renews
             automatically and you're never charged again. We remind you before your access ends
             and you renew when you're ready.
           </p>
 
+          <div className="mt-6 rounded-lg border border-primary/25 bg-primary/5 p-4 text-sm text-muted-foreground">30-day trial · All five applications · Starts at successful desktop activation. Desktop licences and trials are not yet issued through this website. <Link to="/trial" className="font-medium text-primary">Explore the trial</Link>.</div>
           <div className="mt-7 flex flex-wrap gap-3">
             <div className="inline-flex items-center gap-1 rounded-full border border-border bg-surface p-1">
               {(["monthly", "yearly"] as BillingPeriod[]).map((p) => (
@@ -116,7 +117,7 @@ function PricingPage() {
         </section>
 
         <section id="plan" className="mx-auto max-w-6xl px-5 pb-6">
-          <div className="grid gap-5 lg:grid-cols-4">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {PLANS.map((p) => {
               const selected = p.id === planId;
               return (
@@ -251,6 +252,7 @@ function PricingPage() {
 
             <aside className="panel-featured flex flex-col p-7">
               <p className="eyebrow">Your total</p>
+              <p className="mt-3 text-xs text-muted-foreground">Existing website purchase options only; this does not issue a desktop licence.</p>
               <h2 className="mt-2 text-xl font-semibold">
                 {quote.planName} — {periodLabel}
               </h2>
@@ -268,7 +270,7 @@ function PricingPage() {
               </ul>
 
               <div className="mt-4 flex items-baseline justify-between border-t border-border/70 pt-4">
-                <span className="text-sm font-medium">Total due today</span>
+                <span className="text-sm font-medium">Selected package total</span>
                 <span className="font-display text-2xl font-semibold">
                   {formatMoney(quote.currency, quote.total)}
                 </span>
