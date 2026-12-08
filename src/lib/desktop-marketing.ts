@@ -1,22 +1,57 @@
-import { Disc3, Split, Layers3, Wallet, FileText } from "lucide-react";
+import { Disc3, Layers3, Wallet, FileText, FileSignature } from "lucide-react";
 
-// Marketing presentation only; never an entitlement or application launch registry.
+// Marketing presentation only. Keep existing public slugs independent of app access.
 export const desktopProducts = [
-  { slug: "catalogue", name: "TP-CAMP Catalogue", short: "Catalogue", icon: Disc3, summary: "Give every work, recording and release a place.", purpose: "Organise the creative assets at the heart of your music business.", features: ["Works, recordings and releases", "Descriptive music metadata", "Connected ownership workflows"], uses: ["Independent artists organising a growing catalogue", "Publishers and labels maintaining release information"], connects: "A catalogue provides the context for ownership, release operations and financial reporting." },
-  { slug: "split-sheets", name: "TP-CAMP Split Sheets", short: "Split Sheets", icon: Split, summary: "Bring clarity to music ownership.", purpose: "Keep composition and master ownership discussions in one dedicated application.", features: ["Composition ownership workflows", "Master recording ownership workflows", "Contributor information"], uses: ["Songwriters and producers documenting collaborations", "Managers coordinating ownership information"], connects: "Connect ownership information with catalogue records and music business workflows." },
-  { slug: "operations", name: "TP-CAMP Operations Hub", short: "Operations", icon: Layers3, summary: "Turn your next release into a clear plan.", purpose: "Bring the work behind your music into focus with a dedicated operations application.", features: ["Project and release planning", "Task coordination", "Campaign organisation"], uses: ["Artist managers coordinating releases", "Labels organising multiple campaigns"], connects: "Bring together the people, catalogue context and business activity behind a release." },
-  { slug: "finance", name: "TP-CAMP Finance", short: "Finance", icon: Wallet, summary: "See the business behind the music.", purpose: "Make financial organisation part of your everyday music business workflow.", features: ["Business finance workflows", "Budget organisation", "Music business reporting"], uses: ["Labels organising business finances", "Entertainment companies reviewing project costs"], connects: "Keep finance connected to the projects and invoicing workflows that generate business activity." },
-  { slug: "invoice", name: "TP-CAMP Invoice", short: "Invoice", icon: FileText, summary: "Keep the paperwork moving.", purpose: "Give customer invoicing and business documents a dedicated place within OneSuite.", features: ["Customer invoicing workflows", "Business document organisation", "Connected financial workflows"], uses: ["Producers managing client work", "Entertainment companies organising customer billing"], connects: "Bring invoicing into the same suite as business operations and finance." },
+  {
+    slug: "catalogue", name: "Catalog", short: "Catalog", icon: Disc3,
+    summary: "Keep your music metadata and splits together.",
+    purpose: "Organise works, recordings and releases by client catalogue, then link records to see what belongs to each release.",
+    features: ["Import catalog metadata from CSV, TSV or XLSX", "Save and export composition and master split sheets", "Prepare COTT forms for manual submission"],
+    uses: ["Artists organising works, recordings and releases", "Publishers and labels documenting contributor shares"],
+    connects: "Release Workspace brings together linked recordings and works, split versions, COTT draft status and the linked Operations project.",
+  },
+  {
+    slug: "operations", name: "Operations Hub", short: "Operations Hub", icon: Layers3,
+    summary: "Plan the work behind a release.",
+    purpose: "Build a project from a workflow template or start from scratch. Link the project to a Catalog release to see the plan and its financial activity together.",
+    features: ["Manage task dependencies, deadlines and approvals", "Review milestones in Timeline and Calendar", "Plan campaign budgets and set streaming targets"],
+    uses: ["Managers coordinating approvals and deadlines", "Labels planning campaigns across releases"],
+    connects: "Project Financials shows billing, posted royalties, and tagged expenses or supplier bills for the linked release.",
+  },
+  {
+    slug: "contract-builder", name: "Contract Builder", short: "Contract Builder", icon: FileSignature,
+    summary: "Prepare agreements from templates.",
+    purpose: "Choose from seven bundled music business templates, including artist services, recording projects, and master licensing. Save a draft and return to it later.",
+    features: ["Enter terms in a guided editor", "Review agreement details and missing fields", "Export agreements as Word documents"],
+    uses: ["Artists and labels drafting service agreements", "Producers preparing recording project agreements"],
+    connects: "Saved drafts and reusable business profile details stay in the active OneSuite workspace.",
+  },
+  {
+    slug: "invoice", name: "Invoice Hub", short: "Invoice Hub", icon: FileText,
+    summary: "Take client billing from quote to receipt.",
+    purpose: "Use a Catalog client to create a quote, issue a numbered invoice and track the balance as payments come in.",
+    features: ["Export quotes and invoices as PDFs", "Record full or partial payments manually", "Issue and re-export numbered PDF receipts"],
+    uses: ["Producers managing client work", "Entertainment companies organising customer billing"],
+    connects: "Review eligible invoices and payments in Finance Suite before posting them to the ledger.",
+  },
+  {
+    slug: "finance", name: "Finance Suite", short: "Finance Suite", icon: Wallet,
+    summary: "Follow posted activity down to the release.",
+    purpose: "Review ledger postings, attribute revenue and costs to releases, and track distributor earnings and collaborator payables.",
+    features: ["Review release profit and loss alongside ledger reports", "Match imported bank statement rows to ledger entries", "Review royalty allocations against saved master splits"],
+    uses: ["Labels reviewing project costs and distributor earnings", "Finance teams reviewing collaborators’ royalty balances"],
+    connects: "Release P&L uses posted revenue and direct costs tagged to Catalog releases.",
+  },
 ] as const;
 export const audiences = ["Independent artists", "Songwriters & composers", "Artist managers", "Music publishers", "Record labels", "Music producers", "Entertainment companies", "Music industry institutions"];
 export const desktopFaqs = [
   ["When does my free trial begin?", "The approved trial lasts 30 days and begins at the first successful desktop activation—not when you register or download. It covers all five applications. Desktop activation is not yet connected to this website."],
-  ["Can I work offline?", "OneSuite is being positioned around local operational data and offline-capable desktop workflows. Activation, downloads, purchases and online services require internet access. Exact offline capabilities will be confirmed against the desktop release."],
+  ["Can I work offline?", "The installed desktop app can run offline. External steps such as sending a prepared COTT registration email take place in other apps."],
   ["How do I purchase a licence?", "Choose an existing fixed-term package on the pricing page. Desktop licence purchasing and issuance are not yet connected; contact TP-CAMP for current purchase options."],
   ["Does my licence renew automatically?", "No. Licences are fixed-term and renewed manually. There are no automatic recurring charges, and the free trial does not automatically become a paid licence."],
   ["What happens when a desktop licence expires?", "The approved desktop licence model provides continued read-only access and data export after expiry. Editing requires a renewed licence. This behaviour still requires verification against the desktop implementation."],
-  ["Who controls my operational data?", "The desktop product direction keeps operational data locally under your control. Website account and billing information remain separate. Backup, storage and export details will be confirmed in release documentation."],
-  ["Which operating systems are supported?", "Windows and macOS are the target platforms. Confirmed installers, supported operating-system versions and hardware requirements will appear in the download centre when available."],
+  ["Who controls my operational data?", "OneSuite stores workspace data locally. Backup & Restore saves a portable .onesuite copy with workspace records and stored attachments. Backup files are unencrypted."],
+  ["Which operating systems are supported?", "Local test builds are documented for Apple silicon and Intel Macs and for Windows x64 and ARM64. Approved releases and system requirements will appear in the download centre when available."],
   ["How do software updates work?", "Verified release notes, version history and update instructions will be published with approved releases. No updater or installation method is advertised as available yet."],
   ["How can I get support?", "Visit Support to contact TP-CAMP, or browse the release-information and installation-guide sections in Resources. Guides will be added as releases are verified."],
 ] as const;
