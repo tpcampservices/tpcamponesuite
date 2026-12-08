@@ -16,8 +16,8 @@
 - Paid-order activation: every provider (PayPal, WAM, PayWise) goes through applyPaidOrder() with a VerifiedPayment planned by src/lib/paid-order.core.ts; the order's payment_provider must match the payment's provider, so one provider's metadata is never recorded as another's.
 
 - WAM checkout: USD stays the authoritative price; TTD amount/rate are locked on plan_orders at creation from integration_settings WAM_USD_TTD_RATE (no code fallback; missing rate fails closed). Why: an existing order must never be re-priced.
-- WAM webhook uses synchronous reconciliation (verify signature, re-fetch status via SDK, exact match, atomic claim, applyPaidOrder) before any 2xx. Why: no durable background worker exists.
-- WAM/PayWise activation is a single atomic DB call (apply_paid_order_atomic); an "activating" claim older than WAM_STALE_CLAIM_MS may be reclaimed, and Super Admin recovery re-verifies with WAM through the same reconcile path. Why: an interrupted run must never leave access half-granted or stuck.
+- WAM webhook uses synchronous signature/status/exact-match reconciliation before 2xx; desktop test purchases use record_wam_desktop_purchase_atomic, never cloud activation. Why: payment confirmation must not grant legacy access.
+- Payment finalisation uses atomic provider/purpose-specific RPCs; stale WAM claims may be reclaimed and recovery always re-verifies provider status. Why: interruptions must never duplicate fulfilment or grant partial access.
 - WAM card checkout is refused unless WAM is in staging and the caller is a Super Admin; the WAM intent idempotency key is the order id. Why: no customer charge before approval, and retries can never create a second chargeable payment.
 
 - Workspaces carry a `workspace_type` classification (customer, managed_client, demo, internal, integration_test); it is metadata only and must never grant access, billing or permissions. Why: classification must not become a hidden authorization path.
@@ -29,3 +29,5 @@
 - Desktop account presentation uses the existing authenticated layout and only synthetic desktop values until authorised services exist; retain legacy operations and billing paths for recovery.
 - Public self-service checkout is Starter only; Growth/Pro/Institutional order creation passes assertPlanCheckoutAllowed (Super Admin or an existing paid order on that plan). Why: hiding UI is not access control, and existing renewals must keep working.
 - Founding User and consultation records are inserted only by public server functions (zod-validated, service role); timestamps, campaign id and offer eligibility are set by DB triggers; only Super Admins read them. Why: promotional eligibility must not trust the browser clock or input.
+
+- WAM desktop test orders carry server-owned purchase_kind, workspace and staging markers; a database constraint prohibits cloud access dates and the service-only recording RPC leaves fulfilment pending. Why: no desktop signing/fulfilment contract is authorised.

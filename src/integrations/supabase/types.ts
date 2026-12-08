@@ -848,6 +848,7 @@ export type Database = {
           created_at: string
           currency: string
           exchange_rate: number | null
+          fulfilment_status: string | null
           id: string
           last_error: string | null
           merchant_reference: string | null
@@ -866,10 +867,12 @@ export type Database = {
           provider_status: string | null
           provider_transaction_id: string | null
           provider_verified_at: string | null
+          purchase_kind: string
           quote_fingerprint: string | null
           total_amount: number
           updated_at: string
           user_id: string
+          wam_environment: string | null
         }
         ComputedFields: never
         Insert: {
@@ -886,6 +889,7 @@ export type Database = {
           created_at?: string
           currency: string
           exchange_rate?: number | null
+          fulfilment_status?: string | null
           id?: string
           last_error?: string | null
           merchant_reference?: string | null
@@ -904,10 +908,12 @@ export type Database = {
           provider_status?: string | null
           provider_transaction_id?: string | null
           provider_verified_at?: string | null
+          purchase_kind?: string
           quote_fingerprint?: string | null
           total_amount?: number
           updated_at?: string
           user_id: string
+          wam_environment?: string | null
         }
         Update: {
           access_expiry_date?: string | null
@@ -923,6 +929,7 @@ export type Database = {
           created_at?: string
           currency?: string
           exchange_rate?: number | null
+          fulfilment_status?: string | null
           id?: string
           last_error?: string | null
           merchant_reference?: string | null
@@ -941,10 +948,12 @@ export type Database = {
           provider_status?: string | null
           provider_transaction_id?: string | null
           provider_verified_at?: string | null
+          purchase_kind?: string
           quote_fingerprint?: string | null
           total_amount?: number
           updated_at?: string
           user_id?: string
+          wam_environment?: string | null
         }
         Relationships: []
       }
@@ -2859,6 +2868,20 @@ export type Database = {
       purge_invitation_send_ledger: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      record_wam_desktop_purchase_atomic: {
+        Args: {
+          _amount_cents: number
+          _completed_at: string
+          _currency: string
+          _merchant_reference: string
+          _order_id: string
+          _payment_id: string
+          _status: string
+          _terminal: boolean
+          _transaction_id: string
+        }
+        Returns: string
       }
       reserve_invitation_send: {
         Args: {

@@ -46,3 +46,11 @@
 ## WAM Phase 2E-2B
 - [x] Sanitized payment-intent error diagnostics + leak tests
 - [ ] Publish to capture next failure (awaiting approval)
+
+## W6.3A — WAM TTD desktop test recovery
+- [x] Review official guidance, current source, historical diagnostics and live schema.
+- [x] Isolate new Starter TTD test purchases and pending desktop fulfilment; preserve PayPal and historical orders.
+- [x] Verify SDK request serialization, local webhook rejection, pricing, isolation and 563 regression tests; build OK.
+- [ ] Independently confirm credential portal provenance (management unconfirmed); staging SDK initialised, test-prefix key present, read-only lookup returned 404.
+- [ ] Provider intent/checkout/confirmation/signed delivery: monthly 34000-cent staging request returned INTERNAL_ERROR HTTP 500, request req_19412149-46fd-42f7-9dba-6335b0667bd9. Await WAM trace; no further intents or transactions.
+- [ ] Production pricing and Codex licensing handover approval; no public payments or production deployment.

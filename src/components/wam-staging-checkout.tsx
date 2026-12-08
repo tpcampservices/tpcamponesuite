@@ -56,13 +56,13 @@ export function WamStagingCheckout({ selection }: { selection: Selection }) {
         <>
           <dl className="mt-3 space-y-1.5">
             <Row label="Plan" value={`${q.data.planName} — ${duration}`} />
-            <Row label="Subscription price" value={`US$${q.data.usdTotal.toFixed(2)}`} />
+            <Row label="Licence reference price" value={`US$${q.data.usdTotal.toFixed(2)}`} />
             <Row label="Checkout rate" value={`1 USD = ${q.data.exchangeRate} TTD`} />
-            <Row label="You will be charged" value={`TT$${q.data.ttdAmount}`} strong />
+            <Row label="Test checkout amount" value={`TT$${q.data.ttdAmount}`} strong />
           </dl>
           <p className="mt-3 text-xs text-muted-foreground">
             WAM processes this card payment in Trinidad and Tobago dollars (TTD). The TTD amount is
-            locked when you continue. One-time payment; no automatic renewal.
+            locked when you continue. One-time desktop licence purchase; no automatic renewal. Test purchases remain pending fulfilment and do not activate cloud access.
           </p>
           <label className="mt-3 flex items-start gap-2 text-xs">
             <input
@@ -71,7 +71,7 @@ export function WamStagingCheckout({ selection }: { selection: Selection }) {
               checked={confirmed}
               onChange={(e) => setConfirmed(e.target.checked)}
             />
-            <span>I confirm I will be charged TT${q.data.ttdAmount} by WAM for this plan.</span>
+            <span>I confirm this is a TT${q.data.ttdAmount} staging test for a desktop licence, not a live charge.</span>
           </label>
           <button
             type="button"

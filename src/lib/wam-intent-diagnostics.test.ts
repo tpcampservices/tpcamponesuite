@@ -65,7 +65,7 @@ describe("runWamCheckout failure logging", () => {
       sha256: (t) => `fp:${t.length}`,
       findCandidates: async () => [],
       insertOrder: async (row) => ({
-        id: ORDER, payment_provider: "wam", payment_status: "created", quote_fingerprint: String(row.quote_fingerprint),
+        id: ORDER, purchase_kind: "desktop_test", wam_environment: "staging", payment_provider: "wam", payment_status: "created", quote_fingerprint: String(row.quote_fingerprint),
         created_at: new Date().toISOString(), payment_amount_cents: Number(row.payment_amount_cents),
         merchant_reference: String(row.merchant_reference), provider_reference: null,
       }),

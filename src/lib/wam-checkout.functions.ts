@@ -2,20 +2,15 @@
 // currency, amount, provider reference or payment status.
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { ADD_ONS, type AddOnId, type BillingPeriod, type PlanId, type SelectedAddOn } from "./plans";
-
-const PLAN_IDS: PlanId[] = ["starter", "growth", "pro", "institutional"];
-const ADDON_IDS = ADD_ONS.map((a) => a.id) as string[];
+import { type BillingPeriod, type PlanId, type SelectedAddOn } from "./plans";
 
 type Selection = { planId?: string; billingPeriod?: string; addons?: { id?: string; quantity?: number }[] };
 
 function parseSelection(data: Selection) {
-  if (!PLAN_IDS.includes(data?.planId as PlanId)) throw new Error("Choose a valid plan.");
-  const billingPeriod: BillingPeriod = data?.billingPeriod === "monthly" ? "monthly" : "yearly";
-  const addons: SelectedAddOn[] = (Array.isArray(data?.addons) ? data.addons : [])
-    .filter((a) => ADDON_IDS.includes(a?.id ?? ""))
-    .map((a) => ({ id: a.id as AddOnId, quantity: Math.max(1, Math.min(50, Math.floor(Number(a.quantity) || 1))) }));
-  return { planId: data.planId as PlanId, billingPeriod, addons };
+  if (data?.planId !== "starter") throw new Error("WAM testing supports Starter licences only.");
+  if (data.billingPeriod !== "monthly" && data.billingPeriod !== "yearly") throw new Error("Choose a monthly or annual licence period.");
+  if (data.addons !== undefined && (!Array.isArray(data.addons) || data.addons.length !== 0)) throw new Error("Add-ons are not available during WAM testing.");
+  return { planId: "starter" as PlanId, billingPeriod: data.billingPeriod as BillingPeriod, addons: [] as SelectedAddOn[] };
 }
 
 async function readRate() {
@@ -71,7 +66,7 @@ export const createWamCheckout = createServerFn({ method: "POST" })
     const { runWamCheckout } = await import("./wam-checkout-run");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { createWamClient } = await import("./wam.server");
-    const { ensureUserWorkspaceId } = await import("./workspace.server");
+    const { resolveCurrentWorkspace } = await import("./workspace.server");
     const { trustedInviteOrigin } = await import("./invitation-links");
     const { getRequestHeader } = await import("@tanstack/react-start/server");
     const { assertPlanCheckoutAllowed } = await import("./checkout-policy.server");
@@ -83,14 +78,14 @@ export const createWamCheckout = createServerFn({ method: "POST" })
         origin: trustedInviteOrigin(getRequestHeader("origin") ?? null),
         isStagingTester: () => isStagingTester(context),
         readRate,
-        workspaceId: () => ensureUserWorkspaceId(context.userId),
+        workspaceId: async () => (await resolveCurrentWorkspace(context.userId))?.id ?? null,
         sha256: (t) => createHash("sha256").update(t).digest("hex"),
         newId: () => crypto.randomUUID(),
         now: () => new Date(),
         async findCandidates(fingerprint) {
           const { data: rows } = await supabaseAdmin
             .from("plan_orders").select("*")
-            .eq("user_id", context.userId).eq("payment_provider", "wam").eq("quote_fingerprint", fingerprint)
+            .eq("user_id", context.userId).eq("payment_provider", "wam").eq("purchase_kind", "desktop_test").eq("wam_environment", "staging").eq("quote_fingerprint", fingerprint)
             .order("created_at", { ascending: false }).limit(5);
           return rows ?? [];
         },
@@ -103,7 +98,8 @@ export const createWamCheckout = createServerFn({ method: "POST" })
           return { paymentId: i.paymentId, checkoutUrl: i.checkoutUrl, amountCents: i.amountCents, currency: String(i.currency), status: String(i.status) };
         },
         async markOrder(orderId, patch) {
-          await supabaseAdmin.from("plan_orders").update(patch as never).eq("id", orderId);
+          const { error } = await supabaseAdmin.from("plan_orders").update(patch as never).eq("id", orderId).eq("user_id", context.userId).eq("purchase_kind", "desktop_test");
+          if (error) throw new Error("The test payment could not be saved.");
         },
       },
       data,
@@ -122,7 +118,7 @@ export const getWamOrderStatus = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row } = await supabaseAdmin
       .from("plan_orders")
-      .select("id, payment_status, payment_currency, payment_amount, total_amount, currency, access_expiry_date")
+      .select("id, payment_status, payment_currency, payment_amount, total_amount, currency, access_expiry_date, purchase_kind, fulfilment_status")
       .eq("id", data.orderId)
       .eq("user_id", context.userId)
       .eq("payment_provider", "wam")
@@ -134,6 +130,8 @@ export const getWamOrderStatus = createServerFn({ method: "POST" })
       usdTotal: Number(row.total_amount),
       ttdAmount: row.payment_amount != null ? Number(row.payment_amount).toFixed(2) : null,
       accessExpiry: row.access_expiry_date,
+      purchaseKind: row.purchase_kind,
+      fulfilmentStatus: row.fulfilment_status,
     };
   });
 

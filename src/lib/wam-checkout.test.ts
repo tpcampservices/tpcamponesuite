@@ -105,6 +105,7 @@ describe("quote fingerprint / idempotency", () => {
 
 const order = (o: Partial<WamOrderForReconcile> = {}): WamOrderForReconcile => ({
   id: "order-1",
+  purchase_kind: "desktop_test", wam_environment: "staging",
   payment_provider: "wam",
   payment_status: "created",
   provider_reference: "pay-1",
@@ -154,7 +155,7 @@ function deps(over: Partial<ReconcileDeps> = {}, o = order(), s = status()) {
     releaseClaim: vi.fn(async (_id, back) => void (current.payment_status = back)),
     updateStatus: vi.fn(async (_id, ps) => void (current.payment_status = ps)),
     recordRejection: vi.fn(async () => {}),
-    applyPaidOrder: vi.fn(async () => {
+    recordDesktopPurchase: vi.fn(async () => {
       d.applied++;
       current.payment_status = "paid";
       return { applied: true };
@@ -166,11 +167,11 @@ function deps(over: Partial<ReconcileDeps> = {}, o = order(), s = status()) {
 }
 
 describe("reconcileWamPayment", () => {
-  it("activates a verified succeeded payment via applyPaidOrder with provider wam", async () => {
+  it("records a verified payment with pending desktop fulfilment and no access change", async () => {
     const d = deps();
     const r = await reconcileWamPayment(d, { paymentId: "pay-1" });
-    expect(r).toMatchObject({ httpStatus: 200, outcome: "activated", accessChanged: true });
-    expect(d.applyPaidOrder).toHaveBeenCalledWith("order-1", expect.objectContaining({ provider: "wam", capturedCurrency: "TTD", capturedAmount: 1353.2 }));
+    expect(r).toMatchObject({ httpStatus: 200, outcome: "payment_recorded_pending_fulfilment", accessChanged: false });
+    expect(d.recordDesktopPurchase).toHaveBeenCalledWith("order-1", expect.objectContaining({ paymentId: "pay-1", currency: "TTD", amountCents: 135320 }));
   });
   it("duplicate succeeded webhook never activates twice", async () => {
     const d = deps();
@@ -187,20 +188,20 @@ describe("reconcileWamPayment", () => {
     const d = deps({}, order(), s);
     const r = await reconcileWamPayment(d, { paymentId: "pay-1" });
     expect(r).toMatchObject({ httpStatus: 200, outcome, accessChanged: false });
-    expect(d.applyPaidOrder).not.toHaveBeenCalled();
+    expect(d.recordDesktopPurchase).not.toHaveBeenCalled();
   });
   it("wrong provider order never activates", async () => {
     const d = deps({}, order({ payment_provider: "paypal" }));
     const r = await reconcileWamPayment(d, { paymentId: "pay-1" });
     expect(r.outcome).toBe("rejected_wrong_provider");
-    expect(d.applyPaidOrder).not.toHaveBeenCalled();
+    expect(d.recordDesktopPurchase).not.toHaveBeenCalled();
   });
   it.each(["processing", "failed", "canceled", "expired"])("%s never activates", async (st) => {
     const d = deps({}, order(), status({ status: st, isTerminal: st !== "processing" }));
     const r = await reconcileWamPayment(d, { paymentId: "pay-1" });
     expect(r).toMatchObject({ httpStatus: 200, accessChanged: false });
     expect(d.updateStatus).toHaveBeenCalledWith("order-1", st, st);
-    expect(d.applyPaidOrder).not.toHaveBeenCalled();
+    expect(d.recordDesktopPurchase).not.toHaveBeenCalled();
   });
   it("unknown payment id is retryable and never activates", async () => {
     const d = deps();
@@ -213,7 +214,7 @@ describe("reconcileWamPayment", () => {
     expect(r).toMatchObject({ httpStatus: 503, accessChanged: false });
   });
   it("activation failure releases the claim and returns 500", async () => {
-    const d = deps({ applyPaidOrder: vi.fn(async () => { throw new Error("db"); }) });
+    const d = deps({ recordDesktopPurchase: vi.fn(async () => { throw new Error("db"); }) });
     const r = await reconcileWamPayment(d, { paymentId: "pay-1" });
     expect(r).toMatchObject({ httpStatus: 500, accessChanged: false });
     expect(d.releaseClaim).toHaveBeenCalledWith("order-1", "created");
@@ -222,7 +223,7 @@ describe("reconcileWamPayment", () => {
     const d = deps({ claimForActivation: vi.fn(async () => false) }, order());
     const r = await reconcileWamPayment(d, { paymentId: "pay-1" });
     expect(r.httpStatus).toBe(409);
-    expect(d.applyPaidOrder).not.toHaveBeenCalled();
+    expect(d.recordDesktopPurchase).not.toHaveBeenCalled();
   });
 });
 

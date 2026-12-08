@@ -127,6 +127,20 @@
       "when": 1796749685228,
       "tag": "0017_founding_users_and_consultations",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796754030747,
+      "tag": "0018_wam_desktop_test_fulfilment",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796754091816,
+      "tag": "0019_tighten_wam_test_isolation",
+      "breakpoints": true
     }
   ]
 }

@@ -60,7 +60,7 @@ function ResultPage() {
         <p className="text-muted-foreground mb-6">{message}</p>
         {q.data?.found && (
           <p className="text-sm text-muted-foreground mb-6">
-            Price US${q.data.usdTotal.toFixed(2)}
+            Licence reference price US${q.data.usdTotal.toFixed(2)}
             {q.data.ttdAmount ? ` · charged in TT$${q.data.ttdAmount}` : ""}
           </p>
         )}

@@ -11,7 +11,7 @@ import {
 import { WAM_RESULT_LABELS, WAM_STALE_CLAIM_MS, WAM_TERMINAL_STATUSES } from "./wam-checkout.core";
 import { reconcileWamPayment, type ReconcileDeps } from "./wam-reconcile";
 
-const sel = { planId: "pro", billingPeriod: "monthly", addons: [] } as never;
+const sel = { planId: "starter", billingPeriod: "monthly", addons: [] } as never;
 
 function mkDeps(over: Partial<CheckoutDeps> = {}) {
   const orders: CheckoutOrderRow[] = [];
@@ -25,7 +25,7 @@ function mkDeps(over: Partial<CheckoutDeps> = {}) {
     findCandidates: vi.fn(async (fp) => orders.filter((o) => o.quote_fingerprint === fp)),
     insertOrder: vi.fn(async (row) => {
       const o: CheckoutOrderRow = {
-        id: String(row.id), payment_provider: "wam", payment_status: "created",
+        id: String(row.id), purchase_kind: String(row.purchase_kind), wam_environment: String(row.wam_environment), payment_provider: "wam", payment_status: "created",
         quote_fingerprint: String(row.quote_fingerprint), created_at: new Date("2026-10-10T00:00:00Z").toISOString(),
         payment_amount_cents: Number(row.payment_amount_cents), merchant_reference: String(row.merchant_reference),
         provider_reference: null,
@@ -65,7 +65,7 @@ describe("runWamCheckout", () => {
     expect(Number(r.exchangeRate)).toBe(6.8);
     expect(r.ttdAmountCents).toBe(Math.round(r.usdTotal * 100 * 6.8));
     const row = vi.mocked(d.insertOrder).mock.calls[0][0];
-    expect(row).toMatchObject({ currency: "USD", payment_currency: "TTD", payment_provider: "wam", payment_status: "created" });
+    expect(row).toMatchObject({ purchase_kind: "desktop_test", wam_environment: "staging", fulfilment_status: "pending_fulfilment", organization_id: "ws-1", currency: "USD", payment_currency: "TTD", payment_provider: "wam", payment_status: "created" });
   });
   it("reuses the same order and same WAM intent for an identical quote", async () => {
     const d = mkDeps();
@@ -76,12 +76,25 @@ describe("runWamCheckout", () => {
     const keys = vi.mocked(d.createIntent).mock.calls.map((c) => c[0].idempotencyKey);
     expect(new Set(keys).size).toBe(1);
   });
-  it("a changed rate creates a new order", async () => {
+  it("a changed testing rate fails closed", async () => {
     const d = mkDeps();
     const a = await runWamCheckout(d, sel);
     vi.mocked(d.readRate).mockResolvedValue("6.90");
+    await expect(runWamCheckout(d, sel)).rejects.toThrow("6.80");
+    expect(d.orders).toHaveLength(1);
+  });
+  it("never reuses a historical cloud order even when a candidate has the same fingerprint", async () => {
+    const d = mkDeps();
+    const a = await runWamCheckout(d, sel);
+    d.orders[0].purchase_kind = "legacy_cloud";
     const b = await runWamCheckout(d, sel);
     expect(b.orderId).not.toBe(a.orderId);
+    expect(d.insertOrder).toHaveBeenCalledTimes(2);
+  });
+  it("requires a resolved active workspace before writing", async () => {
+    const d = mkDeps({workspaceId:vi.fn(async()=>null)});
+    await expect(runWamCheckout(d, sel)).rejects.toThrow("active workspace");
+    expect(d.insertOrder).not.toHaveBeenCalled();expect(d.createIntent).not.toHaveBeenCalled();
   });
   it("WAM request failure keeps the order reusable and retry uses the same key", async () => {
     const d = mkDeps();
@@ -113,10 +126,10 @@ describe("stale activation recovery", () => {
   it("a reclaimed order whose apply is a no-op does not change access", async () => {
     const d: ReconcileDeps = {
       getStatus: vi.fn(async () => ({ paymentId: "pay-1", status: "succeeded", isTerminal: true, amountCents: 100, currency: "TTD", merchantReference: "ref", providerTransactionId: "t", completedAt: null }) as never),
-      findOrderByPaymentId: vi.fn(async () => ({ id: "o", payment_provider: "wam", payment_status: "activating", provider_reference: "pay-1", payment_amount_cents: 100, payment_currency: "TTD", merchant_reference: "ref" }) as never),
+      findOrderByPaymentId: vi.fn(async () => ({ id: "o", payment_provider: "wam", purchase_kind: "desktop_test", wam_environment: "staging", payment_status: "activating", provider_reference: "pay-1", payment_amount_cents: 100, payment_currency: "TTD", merchant_reference: "ref" }) as never),
       claimForActivation: vi.fn(async () => true),
       releaseClaim: vi.fn(), updateStatus: vi.fn(), recordRejection: vi.fn(),
-      applyPaidOrder: vi.fn(async () => ({ applied: false })),
+      recordDesktopPurchase: vi.fn(async () => ({ applied: false })),
       now: () => new Date(),
     };
     const r = await reconcileWamPayment(d, { paymentId: "pay-1" });

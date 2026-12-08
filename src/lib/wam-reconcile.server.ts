@@ -5,7 +5,7 @@ import { createWamClient } from "./wam.server";
 import { WAM_STALE_CLAIM_MS } from "./wam-checkout.core";
 
 const ORDER_COLS =
-  "id, payment_provider, payment_status, provider_reference, merchant_reference, payment_currency, payment_amount_cents";
+  "id, payment_provider, payment_status, provider_reference, merchant_reference, payment_currency, payment_amount_cents, purchase_kind, wam_environment";
 
 export function realReconcileDeps(): ReconcileDeps {
   return {
@@ -50,7 +50,7 @@ export function realReconcileDeps(): ReconcileDeps {
       const target = backTo === "activating" ? "processing" : backTo;
       await supabaseAdmin
         .from("plan_orders")
-        .update({ payment_status: target, last_error: "activation_failed" })
+        .update({ payment_status: target, last_error: "desktop_payment_record_failed" })
         .eq("id", orderId)
         .eq("payment_status", "activating");
     },
@@ -68,10 +68,17 @@ export function realReconcileDeps(): ReconcileDeps {
         .update({ last_error: `wam_reconcile_rejected:${reason}` })
         .eq("id", orderId);
     },
-    async applyPaidOrder(orderId, payment) {
-      const { applyPaidOrder } = await import("./access.server");
-      const res = await applyPaidOrder(orderId, payment);
-      return { applied: res.applied };
+    async recordDesktopPurchase(orderId, payment) {
+      const { data, error } = await supabaseAdmin.rpc("record_wam_desktop_purchase_atomic", {
+        _order_id: orderId, _payment_id: payment.paymentId, _amount_cents: payment.amountCents,
+        _currency: payment.currency, _merchant_reference: payment.merchantReference ?? "",
+        _status: payment.status, _terminal: payment.isTerminal,
+        _transaction_id: payment.providerTransactionId ?? "",
+        // Generated RPC types omit SQL nullability; preserve an absent capture timestamp.
+        _completed_at: payment.completedAt as string,
+      });
+      if (error) throw new Error("desktop_payment_record_failed");
+      return { applied: data === "recorded" };
     },
     now: () => new Date(),
   };

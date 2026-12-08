@@ -5,6 +5,8 @@ import { quotePrice, type BillingPeriod, type PlanId, type SelectedAddOn } from 
 
 export type CheckoutOrderRow = {
   id: string;
+  purchase_kind: string;
+  wam_environment: string | null;
   payment_provider: string;
   payment_status: string;
   quote_fingerprint: string | null;
@@ -49,6 +51,10 @@ function defaultLogError(diag: core.WamIntentErrorDiagnostics) {
 /** Server-authoritative quote: USD from plans.ts, TTD from the locked admin rate. */
 export async function quoteWamCheckout(deps: Pick<CheckoutDeps, "readRate">, sel: CheckoutSelection) {
   const rate = core.requireRate(await deps.readRate());
+  if (sel.planId !== "starter" || sel.addons.length !== 0 || !["monthly", "yearly"].includes(sel.billingPeriod)) {
+    throw new Error("WAM testing supports Starter monthly or annual licences without add-ons only.");
+  }
+  if (rate.scaled !== 68000) throw new Error("WAM testing requires the approved 6.80 exchange rate.");
   const price = quotePrice({ ...sel, currency: "USD" });
   const usdCents = core.usdToCents(price.total);
   const ttdCents = core.convertUsdCentsToTtdCents(usdCents, rate);
@@ -60,18 +66,20 @@ export async function runWamCheckout(deps: CheckoutDeps, sel: CheckoutSelection)
   // Fails closed (missing/invalid rate) before anything is written.
   const { rate, price, usdCents, ttdCents } = await quoteWamCheckout(deps, sel);
   const workspaceId = await deps.workspaceId();
+  if (!workspaceId) throw new Error("An active workspace is required for this test purchase.");
   const fingerprint = deps.sha256(
-    core.canonicalQuote({
+    "desktop-test-v1:" + core.canonicalQuote({
       userId: deps.userId, workspaceId, planId: price.planId, billingPeriod: price.billingPeriod,
       addons: price.addons, usdCents, rate, ttdCents,
     }),
   );
 
-  let order = core.selectReusableOrder(await deps.findCandidates(fingerprint), fingerprint, deps.now());
+  let order = core.selectReusableOrder((await deps.findCandidates(fingerprint)).filter((candidate) => candidate.purchase_kind === "desktop_test" && candidate.wam_environment === "staging"), fingerprint, deps.now());
   if (!order) {
     const id = deps.newId();
     order = await deps.insertOrder({
-      id, user_id: deps.userId, plan_id: price.planId, billing_period: price.billingPeriod,
+      id, user_id: deps.userId, organization_id: workspaceId,
+      purchase_kind: "desktop_test", wam_environment: "staging", fulfilment_status: "pending_fulfilment", plan_id: price.planId, billing_period: price.billingPeriod,
       currency: "USD", base_price: price.basePrice, add_on_total: price.addOnTotal,
       onboarding_fee: price.onboardingFee, total_amount: price.total, addons: price.addons,
       payment_provider: "wam", payment_status: "created",
@@ -89,7 +97,7 @@ export async function runWamCheckout(deps: CheckoutDeps, sel: CheckoutSelection)
     intent = await deps.createIntent({
       amountCents: order.payment_amount_cents!, currency: core.WAM_SETTLEMENT_CURRENCY,
       orderReference: order.merchant_reference!, idempotencyKey: order.id,
-      description: `TP-CAMP OneSuite ${price.planName}`,
+      description: `TP-CAMP OneSuite ${price.planName} desktop licence — ${price.billingPeriod === "monthly" ? "1 month" : "12 months"} (staging test)`,
       returnUrl: `${deps.origin}/payment/wam/result?order=${order.id}`,
       metadata: { onesuite_order_id: order.id },
     });

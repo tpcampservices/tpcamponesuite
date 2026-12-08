@@ -123,6 +123,8 @@ export function selectReusableOrder<T extends PendingCandidate>(
 /* ------------------------------------------------------------ Reconciliation */
 
 export type WamOrderForReconcile = {
+  purchase_kind?: string;
+  wam_environment?: string | null;
   id: string;
   payment_provider: string | null;
   payment_status: string;
@@ -204,8 +206,8 @@ export const WAM_TERMINAL_STATUSES = ["paid", "failed", "canceled", "expired"] a
 export const WAM_RESULT_LABELS: Record<string, string> = {
   created: "Waiting for your payment to be confirmed.",
   processing: "Your payment is being processed.",
-  activating: "Payment confirmed. Activating your access…",
-  paid: "Payment confirmed. Your access is active.",
+  activating: "Payment confirmed. Recording your purchase…",
+  paid: "Payment confirmed. Desktop licence fulfilment is pending.",
   failed: "The payment did not go through. No access was granted.",
   canceled: "The payment was canceled. No access was granted.",
   expired: "The payment session expired. No access was granted.",
