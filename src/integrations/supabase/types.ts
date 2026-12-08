@@ -861,6 +861,7 @@ export type Database = {
           payment_provider: string
           payment_status: string
           paypal_capture_id: string | null
+          paypal_environment: string | null
           paypal_order_id: string | null
           plan_id: string
           provider_reference: string | null
@@ -902,6 +903,7 @@ export type Database = {
           payment_provider?: string
           payment_status?: string
           paypal_capture_id?: string | null
+          paypal_environment?: string | null
           paypal_order_id?: string | null
           plan_id: string
           provider_reference?: string | null
@@ -942,6 +944,7 @@ export type Database = {
           payment_provider?: string
           payment_status?: string
           paypal_capture_id?: string | null
+          paypal_environment?: string | null
           paypal_order_id?: string | null
           plan_id?: string
           provider_reference?: string | null
@@ -2850,6 +2853,10 @@ export type Database = {
         Args: { _user_id: string; _workspace_id: string }
         Returns: boolean
       }
+      mark_paypal_desktop_order_atomic: {
+        Args: { _new_status: string; _order_id: string; _reason: string }
+        Returns: string
+      }
       provision_additional_workspace_atomic: {
         Args: {
           _actor_email: string
@@ -2868,6 +2875,18 @@ export type Database = {
       purge_invitation_send_ledger: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      record_paypal_desktop_purchase_atomic: {
+        Args: {
+          _amount_cents: number
+          _capture_id: string
+          _capture_status: string
+          _completed_at: string
+          _currency: string
+          _order_id: string
+          _paypal_order_id: string
+        }
+        Returns: string
       }
       record_wam_desktop_purchase_atomic: {
         Args: {

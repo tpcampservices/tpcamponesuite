@@ -8,6 +8,7 @@ import { PaypalPayButton } from "@/components/paypal-pay-button";
 import { PAYPAL_CHECKOUT_ENABLED } from "@/lib/payment-provider";
 import { useSession } from "@/hooks/use-session";
 import { WamStagingCheckout, useWamStagingAvailable } from "@/components/wam-staging-checkout";
+import { UnifiedDesktopCheckout, usePaypalDesktopAvailable } from "@/components/unified-desktop-checkout";
 import { suiteApps, BETA_LABEL } from "@/lib/tiers";
 import { getQuote } from "@/lib/billing.functions";
 import { PUBLIC_PLAN_IDS } from "@/lib/campaign.core";
@@ -79,6 +80,7 @@ function PricingPage() {
   });
   const quote = serverQuote ?? localQuote;
   const wamStaging = useWamStagingAvailable(Boolean(session));
+  const paypalDesktop = usePaypalDesktopAvailable(Boolean(session));
 
   const periodLabel = period === "yearly" ? "12 months" : "1 month";
 
@@ -292,7 +294,9 @@ function PricingPage() {
 
               {session ? (
                 <div className="mt-6">
-                  {wamStaging ? (
+                  {paypalDesktop.available && paypalDesktop.clientId && planId === "starter" && addons.length === 0 ? (
+                    <UnifiedDesktopCheckout period={period} clientId={paypalDesktop.clientId} />
+                  ) : wamStaging ? (
                     <WamStagingCheckout selection={{ planId, billingPeriod: period, addons }} />
                   ) : PAYPAL_CHECKOUT_ENABLED ? (
                     <PaypalPayButton selection={selection} />

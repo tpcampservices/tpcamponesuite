@@ -13,7 +13,7 @@ import type { AddOnId, BillingPeriod, Currency, PlanId } from "@/lib/plans";
 const sdkPromises = new Map<string, Promise<void>>();
 
 /** One-time checkout SDK — no vault, no subscription intent. */
-function loadPaypalSdk(clientId: string, currency: Currency) {
+export function loadPaypalSdk(clientId: string, currency: Currency) {
   if (typeof window === "undefined") return Promise.resolve();
   const cacheKey = `${clientId}:${currency}`;
   const existingPromise = sdkPromises.get(cacheKey);

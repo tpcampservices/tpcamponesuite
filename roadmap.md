@@ -54,3 +54,4 @@
 - [ ] Independently confirm credential portal provenance (management unconfirmed); staging SDK initialised, test-prefix key present, read-only lookup returned 404.
 - [ ] Provider intent/checkout/confirmation/signed delivery: monthly 34000-cent staging request returned INTERNAL_ERROR HTTP 500, request req_19412149-46fd-42f7-9dba-6335b0667bd9. Await WAM trace; no further intents or transactions.
 - [ ] Production pricing and Codex licensing handover approval; no public payments or production deployment.
+- W6.2C: PayPal sandbox desktop checkout built; awaiting manual sandbox buyer approval for live capture/webhook/refund tests.

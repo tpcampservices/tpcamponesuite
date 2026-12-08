@@ -228,7 +228,7 @@ export const Route = createFileRoute("/api/public/paypal/webhook")({
           const { data: orderRow } = paypalOrderId
             ? await supabaseAdmin
                 .from("plan_orders")
-                .select("id, user_id, payment_status")
+                .select("id, user_id, payment_status, purchase_kind")
                 .eq("paypal_order_id", paypalOrderId)
                 .maybeSingle()
             : { data: null as null };
@@ -242,6 +242,28 @@ export const Route = createFileRoute("/api/public/paypal/webhook")({
               note: `No local order matched ${paypalOrderId ?? "n/a"}`,
             });
             return Response.json({ ok: true, event: type, matched: false });
+          }
+
+          // Desktop licence test purchases: never activate cloud access.
+          if ((orderRow as any).purchase_kind === "desktop_test") {
+            const { desktopWebhookAction } = await import("@/lib/paypal-desktop.core");
+            const { loadDesktopOrderByPaypalId, verifyAndRecordDesktopCapture, markDesktopOrder } = await import("@/lib/paypal-desktop.server");
+            const action = desktopWebhookAction(type);
+            const full = await loadDesktopOrderByPaypalId(paypalOrderId!);
+            let note = "Desktop test order event logged";
+            let applied = false;
+            if (full && action === "verify_and_record") {
+              const r = await verifyAndRecordDesktopCapture(full);
+              applied = r.outcome === "recorded";
+              note = `Desktop test: ${r.outcome}${"reason" in r ? ` (${r.reason})` : ""} — fulfilment pending`;
+            } else if (full && (action === "failed" || action === "refunded" || action === "cancelled")) {
+              const r = await markDesktopOrder(full.id, action, `PayPal ${type}`);
+              applied = r.outcome === "updated";
+              note = `Desktop test: ${action} ${r.outcome}${"reason" in r ? ` (${r.reason})` : ""}`;
+            }
+            await finish({ applied, user_id: orderRow.user_id, previous_status: orderRow.payment_status, note });
+            await finishDiag({ outcome: "PROCESSED", http_status: 200, signature_result: "SUCCESS", note });
+            return Response.json({ ok: true, event: type, desktop: true, applied, access_changed: false });
           }
 
           if (type === "PAYMENT.CAPTURE.DENIED") {

@@ -31,3 +31,4 @@
 - Founding User and consultation records are inserted only by public server functions (zod-validated, service role); timestamps, campaign id and offer eligibility are set by DB triggers; only Super Admins read them. Why: promotional eligibility must not trust the browser clock or input.
 
 - WAM desktop test orders carry server-owned purchase_kind, workspace and staging markers; a database constraint prohibits cloud access dates and the service-only recording RPC leaves fulfilment pending. Why: no desktop signing/fulfilment contract is authorised.
+- PayPal desktop test purchases (sandbox, Super Admin only) go through paypal-desktop.* and the service-only record_paypal_desktop_purchase_atomic / mark_paypal_desktop_order_atomic RPCs after independent GET-order verification; never applyPaidOrder. Why: desktop payments must stay pending fulfilment and never grant cloud access.

@@ -141,6 +141,13 @@
       "when": 1796754091816,
       "tag": "0019_tighten_wam_test_isolation",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796756714912,
+      "tag": "0020_paypal_desktop_test_purchases",
+      "breakpoints": true
     }
   ]
 }
