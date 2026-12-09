@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { desktopWebhookReferences, isDesktopPaypalWebhook } from "@/lib/paypal-desktop.core";
 
 type WebhookEvent = {
   id?: string;
@@ -40,6 +41,15 @@ export const Route = createFileRoute("/api/public/paypal/webhook")({
 
         const body = await request.text();
         const h = (name: string) => request.headers.get(name) ?? "";
+        // Reject malformed/unsigned requests before diagnostics or provider calls.
+        if (body.length > 262144) return new Response("Payload too large", { status: 413 });
+        if (TRANSMISSION_HEADERS.some((name) => !h(name))) return new Response("Missing signature headers", { status: 401 });
+        try {
+          const input = JSON.parse(body);
+          if (!input || typeof input.id !== "string" || !input.id.trim() || input.id.length > 128 ||
+              typeof input.event_type !== "string" || !/^[A-Z][A-Z._-]{1,127}$/.test(input.event_type) ||
+              !input.resource || typeof input.resource !== "object") return new Response("Invalid event", { status: 400 });
+        } catch { return new Response("Invalid JSON", { status: 400 }); }
 
         // ---- Diagnostics: record the attempt BEFORE any verification. ----
         // Never log secrets, access tokens or Authorization header values.
@@ -129,7 +139,7 @@ export const Route = createFileRoute("/api/public/paypal/webhook")({
         const verification = (await verifyRes.json().catch(() => ({}))) as {
           verification_status?: string;
         };
-        if (verification.verification_status !== "SUCCESS") {
+        if (!verifyRes.ok || verification.verification_status !== "SUCCESS") {
           console.error("PayPal webhook verification failed", {
             environment,
             status: verification.verification_status,
@@ -214,22 +224,16 @@ export const Route = createFileRoute("/api/public/paypal/webhook")({
         };
 
         // ---- One-time Orders API events (fixed-term manual-renewal access) ----
-        if (
-          type === "PAYMENT.CAPTURE.COMPLETED" ||
-          type === "CHECKOUT.ORDER.APPROVED" ||
-          type === "PAYMENT.CAPTURE.DENIED" ||
-          type === "PAYMENT.CAPTURE.REFUNDED"
-        ) {
+        if (isDesktopPaypalWebhook(type)) {
           const resource = (JSON.parse(body) as any).resource ?? {};
-          const paypalOrderId: string | null =
-            resource?.supplementary_data?.related_ids?.order_id ??
-            (type === "CHECKOUT.ORDER.APPROVED" ? resource?.id : null);
+          const refs = desktopWebhookReferences(type, resource);
+          let paypalOrderId = refs.orderId;
 
-          const { data: orderRow } = paypalOrderId
+          const { data: orderRow } = paypalOrderId || refs.captureId
             ? await supabaseAdmin
                 .from("plan_orders")
-                .select("id, user_id, payment_status, purchase_kind")
-                .eq("paypal_order_id", paypalOrderId)
+                .select("id, user_id, payment_status, purchase_kind, paypal_order_id")
+                .eq(paypalOrderId ? "paypal_order_id" : "paypal_capture_id", paypalOrderId ?? refs.captureId!)
                 .maybeSingle()
             : { data: null as null };
 
@@ -243,11 +247,17 @@ export const Route = createFileRoute("/api/public/paypal/webhook")({
             });
             return Response.json({ ok: true, event: type, matched: false });
           }
+          paypalOrderId = orderRow.paypal_order_id;
 
           // Desktop licence test purchases: never activate cloud access.
           if ((orderRow as any).purchase_kind === "desktop_test") {
+            if (environment !== "sandbox") {
+              await finish({ applied: false, note: "Desktop test event rejected: non-sandbox verification environment" });
+              await finishDiag({ outcome: "REJECTED", http_status: 400, signature_result: "SUCCESS", rejection_reason: "desktop_not_sandbox" });
+              return new Response("Desktop tests require sandbox", { status: 400 });
+            }
             const { desktopWebhookAction } = await import("@/lib/paypal-desktop.core");
-            const { loadDesktopOrderByPaypalId, verifyAndRecordDesktopCapture, markDesktopOrder } = await import("@/lib/paypal-desktop.server");
+            const { loadDesktopOrderByPaypalId, verifyAndRecordDesktopCapture, verifyAndMarkDesktopFailure } = await import("@/lib/paypal-desktop.server");
             const action = desktopWebhookAction(type);
             const full = await loadDesktopOrderByPaypalId(paypalOrderId!);
             let note = "Desktop test order event logged";
@@ -256,34 +266,27 @@ export const Route = createFileRoute("/api/public/paypal/webhook")({
               const r = await verifyAndRecordDesktopCapture(full);
               applied = r.outcome === "recorded";
               note = `Desktop test: ${r.outcome}${"reason" in r ? ` (${r.reason})` : ""} — fulfilment pending`;
-            } else if (full && (action === "failed" || action === "refunded" || action === "cancelled")) {
-              const r = await markDesktopOrder(full.id, action, `PayPal ${type}`);
+            } else if (full && action === "verify_failure") {
+              const r = await verifyAndMarkDesktopFailure(full, type, refs.captureId);
               applied = r.outcome === "updated";
               note = `Desktop test: ${action} ${r.outcome}${"reason" in r ? ` (${r.reason})` : ""}`;
+            } else {
+              // Preserve the original event/payload; do not collapse refunds,
+              // reversals or disputes into a completed full-refund status.
+              note = `Desktop test: ${action}; ${type}; no financial transition; fulfilment blocked pending reconciliation review`;
             }
             await finish({ applied, user_id: orderRow.user_id, previous_status: orderRow.payment_status, note });
             await finishDiag({ outcome: "PROCESSED", http_status: 200, signature_result: "SUCCESS", note });
             return Response.json({ ok: true, event: type, desktop: true, applied, access_changed: false });
           }
 
-          if (type === "PAYMENT.CAPTURE.DENIED") {
-            await supabaseAdmin
-              .from("plan_orders")
-              .update({ payment_status: "failed" })
-              .eq("id", orderRow.id);
-            await finish({ applied: true, user_id: orderRow.user_id, new_status: "failed" });
-            await finishDiag({ outcome: "PROCESSED", http_status: 200, signature_result: "SUCCESS", note: "Capture denied — order marked failed" });
-            return Response.json({ ok: true, event: type, status: "failed" });
-          }
-
-          if (type === "PAYMENT.CAPTURE.REFUNDED") {
-            await supabaseAdmin
-              .from("plan_orders")
-              .update({ payment_status: "refunded" })
-              .eq("id", orderRow.id);
-            await finish({ applied: true, user_id: orderRow.user_id, new_status: "refunded" });
-            await finishDiag({ outcome: "PROCESSED", http_status: 200, signature_result: "SUCCESS", note: "Capture refunded — order marked refunded" });
-            return Response.json({ ok: true, event: type, status: "refunded" });
+          // Newly recognised events must never fall through to cloud activation.
+          // Refunds require amount/status/association verification, including
+          // historical orders; retain their financial state until reviewed.
+          if (type !== "PAYMENT.CAPTURE.COMPLETED" && type !== "CHECKOUT.ORDER.APPROVED") {
+            await finish({ applied: false, note: `${type}: financial reconciliation requires review; no access changed` });
+            await finishDiag({ outcome: "PROCESSED", http_status: 200, signature_result: "SUCCESS", note: "Financial event retained for review" });
+            return Response.json({ ok: true, event: type, review_required: true, access_changed: false });
           }
 
           if (type === "CHECKOUT.ORDER.APPROVED") {

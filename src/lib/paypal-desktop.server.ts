@@ -1,7 +1,10 @@
 // Server-only: PayPal sandbox desktop licence test purchases. Never calls applyPaidOrder.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { requestPaypalToken } from "./subscription.server";
-import { verifyPaypalOrderForDesktop, type StoredDesktopOrder } from "./paypal-desktop.core";
+import { PAYPAL_DESKTOP_RECONCILIATION_READY, verifyDesktopCaptureFailure, verifyPaypalOrderForDesktop, type StoredDesktopOrder } from "./paypal-desktop.core";
+
+// Management-approved sandbox merchant, never supplied by a browser/event.
+const SANDBOX_MERCHANT_ID = "48DA77MMJZAWJ";
 
 const ORDER_COLS = "id, user_id, purchase_kind, payment_provider, paypal_environment, paypal_order_id, merchant_reference, payment_currency, payment_amount_cents, payment_status, fulfilment_status, billing_period, total_amount";
 
@@ -29,9 +32,12 @@ export async function loadDesktopOrderByPaypalId(paypalOrderId: string) {
 
 /** Independent verification with PayPal, then the service-only atomic recording RPC. */
 export async function verifyAndRecordDesktopCapture(order: StoredDesktopOrder) {
+  // A pre-read plus the old recording RPC is NOT an atomic adverse-event guard.
+  // Do not record any new paid order until the migration is separately approved.
+  if (!PAYPAL_DESKTOP_RECONCILIATION_READY) return { outcome: "reconciliation_hold" as const, reason: "Atomic refund/reversal/dispute safeguards await management approval" };
   const live = await readLivePaypalOrder(order.paypal_order_id!);
   if (!live.ok) return { outcome: "provider_read_failed" as const, reason: `HTTP ${live.status}` };
-  const v = verifyPaypalOrderForDesktop(order, live.body, "sandbox");
+  const v = verifyPaypalOrderForDesktop(order, live.body, "sandbox", SANDBOX_MERCHANT_ID);
   if (!v.ok) return { outcome: "not_verified" as const, reason: v.reason };
   const { data, error } = await supabaseAdmin.rpc("record_paypal_desktop_purchase_atomic", {
     _order_id: order.id, _paypal_order_id: v.capture.paypalOrderId, _capture_id: v.capture.captureId,
@@ -40,6 +46,14 @@ export async function verifyAndRecordDesktopCapture(order: StoredDesktopOrder) {
   });
   if (error) return { outcome: "recording_rejected" as const, reason: error.message };
   return { outcome: data as "recorded" | "duplicate" | "conflict_review", captureId: v.capture.captureId };
+}
+
+export async function verifyAndMarkDesktopFailure(order: StoredDesktopOrder, eventType: string, captureId: string | null) {
+  if (!order.paypal_order_id) return { outcome: "not_verified", reason: "missing_order_reference" };
+  const live = await readLivePaypalOrder(order.paypal_order_id);
+  if (!live.ok) return { outcome: "not_verified", reason: `HTTP ${live.status}` };
+  if (!captureId || live.body?.purchase_units?.[0]?.payments?.captures?.[0]?.id !== captureId || !verifyDesktopCaptureFailure(order, live.body, SANDBOX_MERCHANT_ID)) return { outcome: "not_verified", reason: "Capture failure or merchant association not independently verified" };
+  return markDesktopOrder(order.id, "failed", `PayPal ${eventType}; independently verified failed capture`);
 }
 
 export async function markDesktopOrder(orderId: string, status: "failed" | "cancelled" | "refunded", reason: string) {

@@ -55,3 +55,11 @@
 - [ ] Provider intent/checkout/confirmation/signed delivery: monthly 34000-cent staging request returned INTERNAL_ERROR HTTP 500, request req_19412149-46fd-42f7-9dba-6335b0667bd9. Await WAM trace; no further intents or transactions.
 - [ ] Production pricing and Codex licensing handover approval; no public payments or production deployment.
 - W6.2C: PayPal sandbox desktop checkout built; awaiting manual sandbox buyer approval for live capture/webhook/refund tests.
+
+## W6.2F — PayPal webhook hardening
+- [x] Review official events and deployed recording/status RPCs; preserve failed TT transaction and existing credentials.
+- [x] Implement shared event routing, signature input rejection, independently verified failure handling and conservative financial-event review; pause new captures/recording until atomic safeguards are authorised.
+- [x] Verify regression suite and local endpoint; deliver management report and separate migration proposal. Sandbox capture/recording hold remains until atomic safeguards are approved.
+- [ ] Approve atomic adverse-event/refund-state migration and existing-credential provider-read approach (management decision).
+- [ ] Approve deployment separately and verify corrected intended endpoint before creating/approving a new US-buyer USD 50 monthly test.
+- [ ] Verify genuine signed completion, atomic duplicate/out-of-order handling and zero access activation before any annual test (awaiting prior approvals and US Personal sandbox buyer).

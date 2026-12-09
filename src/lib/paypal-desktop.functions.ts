@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { parseDesktopPeriod, PAYPAL_DESKTOP_PRICES } from "./paypal-desktop.core";
+import { assertDesktopCaptureEligible, parseDesktopPeriod, PAYPAL_DESKTOP_PRICES } from "./paypal-desktop.core";
 
 async function assertSuperAdmin(context: { supabase: any; userId: string }) {
   const { data, error } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "super_admin" });
@@ -76,6 +76,8 @@ export const capturePaypalDesktopOrder = createServerFn({ method: "POST" })
     const order = await loadDesktopOrderByPaypalId(data.paypalOrderId);
     if (!order || order.user_id !== context.userId || order.purchase_kind !== "desktop_test") throw new Error("Order not found.");
     if (order.payment_status === "paid") return { status: "paid", fulfilment: "pending_fulfilment", note: "Already recorded" };
+    // Never retry declined orders or charge while reconciliation is incomplete.
+    assertDesktopCaptureEligible(order.payment_status);
     const t = await sandboxToken();
     const res = await fetch(`${t.apiBase}/v2/checkout/orders/${encodeURIComponent(data.paypalOrderId)}/capture`, {
       method: "POST",
