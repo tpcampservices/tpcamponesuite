@@ -1,0 +1,9 @@
+> W6-CORR-01 · Version 2 · Approved policy MD-01–MD-32. Implementation and verification are separate. Restricted reconstruction/preparation only; no shared migrations, active-handler changes, payments, signing, communications or deployment.
+
+# W6 Trial Activation Specification
+
+Standard: 30-day Starter. Founding Users: six-month Growth, manual Super Admin approval, at most 250 approved participants; further applicants may be waitlisted. Promotional entitlement stays separate from paid orders. All five apps; Growth allowances: 300 catalogue records, 50 active projects, 10 contracts/month, 75 invoices/month, 500 finance transactions/month, Split Sheets included without separate quota. Internal Growth allowance is three users/three devices, one device per user; multi-device availability is not advertised until Codex readiness verification.
+
+Application received → pending review → approved/pending activation, waitlisted, rejected or withdrawn. Separately activation: not activated → active promotional trial → expired. Registration, approval, download, installation and failed activation do not start the clock. First successful authorised desktop activation starts it; repeats/reinstalls/clock changes never restart it. Source of activation time and offline reconciliation remain Codex-audit dependencies; local timestamp alone is not authoritative. Show last verified status/time, not invented activation dates.
+
+Deadline stays 3 January 2027 11:59 PM AST; target launch 4 January 2027. No automatic place recycling after expiry, withdrawal or rejection of an approved participant absent approved capacity policy. Preserve existing registrations and historical automatic eligibility; neither means manual approval. Existing valid entitlement requires special review, never silent revocation.

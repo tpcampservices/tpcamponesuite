@@ -57,7 +57,7 @@ ALTER TABLE public.plan_orders ADD CONSTRAINT plan_orders_financial_balances CHE
     AND settlement_currency IS NOT NULL
     AND captured_minor >= 0 AND refunded_minor >= 0 AND reversed_minor >= 0 AND recovered_minor >= 0
     AND recovered_minor <= reversed_minor
-    AND refunded_minor + reversed_minor <= captured_minor
+    AND refunded_minor + reversed_minor - recovered_minor <= captured_minor
     AND net_settled_minor = captured_minor - refunded_minor - reversed_minor + recovered_minor
     AND (NOT financial_hold OR financial_hold_reason IS NOT NULL)));
 
@@ -111,6 +111,10 @@ CREATE TABLE public.payment_financial_events (
   payload_sha256 text NOT NULL CHECK (payload_sha256 ~ '^[0-9a-f]{64}$'),
   order_id uuid REFERENCES public.plan_orders(id),
   matching_status text NOT NULL CHECK (matching_status IN ('matched','unmatched')),
+  processing_status text NOT NULL DEFAULT 'received' CHECK (processing_status IN ('received','retryable','completed')),
+  processing_attempts integer NOT NULL DEFAULT 0 CHECK (processing_attempts >= 0),
+  last_processing_reason text,
+  movement_id uuid,
   received_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (provider, environment, provider_event_id));
 
@@ -127,6 +131,9 @@ CREATE TABLE public.payment_financial_movements (
   currency text NOT NULL,
   recorded_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (provider, environment, movement_type, provider_reference));
+CREATE UNIQUE INDEX payment_capture_identity ON public.payment_financial_movements (provider, environment, provider_reference)
+  WHERE movement_type IN ('capture','capture_unexpected');
+ALTER TABLE public.payment_financial_events ADD CONSTRAINT financial_event_movement_fk FOREIGN KEY (movement_id) REFERENCES public.payment_financial_movements(id);
 CREATE INDEX payment_financial_movements_order ON public.payment_financial_movements(order_id);
 
 CREATE TABLE public.payment_reconciliation_attempts (
@@ -135,6 +142,9 @@ CREATE TABLE public.payment_reconciliation_attempts (
   source text NOT NULL CHECK (source IN ('provider_status_lookup','webhook_verification','administrative')),
   observed_status text NOT NULL, observed_amount_minor bigint, observed_currency text,
   result text NOT NULL CHECK (result IN ('matched','discrepancy','unavailable')),
+  provider text NOT NULL, environment text NOT NULL, merchant_id text NOT NULL, resource_reference text NOT NULL,
+  observed_refunded_minor bigint NOT NULL, observed_reversed_minor bigint NOT NULL, observed_recovered_minor bigint NOT NULL,
+  evidence_sha256 text NOT NULL CHECK (evidence_sha256 ~ '^[0-9a-f]{64}$'),
   attempted_at timestamptz NOT NULL DEFAULT now());
 
 CREATE TABLE public.payment_administrative_decisions (
@@ -172,13 +182,15 @@ CREATE TRIGGER payment_administrative_decisions_immutable BEFORE UPDATE OR DELET
 CREATE FUNCTION public.fin_event_guard() RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $$
 BEGIN
   IF TG_OP = 'DELETE' THEN RAISE EXCEPTION 'append_only_record:payment_financial_events'; END IF;
-  -- DEF-19: the only permitted change is late matching of an unmatched event.
-  IF OLD.matching_status = 'unmatched' AND NEW.matching_status = 'matched' AND OLD.order_id IS NULL AND NEW.order_id IS NOT NULL
-     AND NEW.provider IS NOT DISTINCT FROM OLD.provider AND NEW.environment IS NOT DISTINCT FROM OLD.environment
-     AND NEW.provider_event_id IS NOT DISTINCT FROM OLD.provider_event_id AND NEW.event_type IS NOT DISTINCT FROM OLD.event_type
-     AND NEW.payload_sha256 IS NOT DISTINCT FROM OLD.payload_sha256 AND NEW.received_at IS NOT DISTINCT FROM OLD.received_at
-     AND NEW.resource_reference IS NOT DISTINCT FROM OLD.resource_reference THEN RETURN NEW; END IF;
-  RAISE EXCEPTION 'append_only_record:payment_financial_events';
+  IF NEW.id IS DISTINCT FROM OLD.id OR NEW.provider IS DISTINCT FROM OLD.provider OR NEW.environment IS DISTINCT FROM OLD.environment
+     OR NEW.provider_event_id IS DISTINCT FROM OLD.provider_event_id OR NEW.event_type IS DISTINCT FROM OLD.event_type
+     OR NEW.payload_sha256 IS DISTINCT FROM OLD.payload_sha256 OR NEW.received_at IS DISTINCT FROM OLD.received_at
+     OR NEW.resource_reference IS DISTINCT FROM OLD.resource_reference THEN RAISE EXCEPTION 'event_receipt_immutable'; END IF;
+  IF current_setting('onesuite.financial_rpc',true) IS DISTINCT FROM 'on' THEN RAISE EXCEPTION 'event_requires_financial_rpc'; END IF;
+  IF OLD.matching_status='matched' AND (NEW.matching_status IS DISTINCT FROM OLD.matching_status OR NEW.order_id IS DISTINCT FROM OLD.order_id)
+     THEN RAISE EXCEPTION 'event_already_matched'; END IF;
+  IF OLD.processing_status='completed' THEN RAISE EXCEPTION 'event_processing_completed'; END IF;
+  RETURN NEW;
 END $$;
 CREATE TRIGGER payment_financial_events_guard BEFORE UPDATE OR DELETE ON public.payment_financial_events FOR EACH ROW EXECUTE FUNCTION public.fin_event_guard();
 
@@ -264,9 +276,13 @@ BEGIN
             (SELECT provider_reference FROM public.payment_financial_movements x WHERE x.order_id=_order_id AND x.movement_type IN ('refund','refund_failed'))),
          count(*) FILTER (WHERE movement_type='refund_failed'), count(*) FILTER (WHERE movement_type='capture_unexpected')
     INTO cap, ref, rev, rec, pend, fail, unexp FROM public.payment_financial_movements WHERE order_id = _order_id;
-  SELECT CASE movement_type WHEN 'dispute_opened' THEN 'open' WHEN 'dispute_resolved_won' THEN 'resolved_won' ELSE 'resolved_lost' END INTO disp
-    FROM public.payment_financial_movements WHERE order_id=_order_id AND movement_type LIKE 'dispute_%' ORDER BY recorded_at DESC, id DESC LIMIT 1;
-  disp := coalesce(disp,'none');
+  -- Per-dispute terminal state; any unresolved dispute dominates (not receipt timestamps).
+  SELECT CASE
+    WHEN EXISTS (SELECT 1 FROM public.payment_financial_movements m WHERE m.order_id=_order_id AND m.movement_type='dispute_opened'
+      AND NOT EXISTS (SELECT 1 FROM public.payment_financial_movements x WHERE x.order_id=m.order_id AND x.provider_reference=m.provider_reference AND x.movement_type IN ('dispute_resolved_won','dispute_resolved_lost'))) THEN 'open'
+    WHEN EXISTS (SELECT 1 FROM public.payment_financial_movements WHERE order_id=_order_id AND movement_type='dispute_resolved_lost') THEN 'resolved_lost'
+    WHEN EXISTS (SELECT 1 FROM public.payment_financial_movements WHERE order_id=_order_id AND movement_type='dispute_resolved_won') THEN 'resolved_won'
+    ELSE 'none' END INTO disp;
   hold := o.financial_hold; hreason := o.financial_hold_reason;
   IF _hold_reason IS NOT NULL AND NOT hold THEN hold := true; hreason := _hold_reason; END IF;
   adverse := ref > 0 OR rev > rec OR rev > 0 OR disp <> 'none' OR unexp > 0 OR pend > 0 OR hold OR o.reconciliation_status = 'discrepancy';
@@ -297,26 +313,33 @@ END $$;
 CREATE FUNCTION public.fin_require_super_admin(_actor uuid) RETURNS void LANGUAGE plpgsql STABLE SET search_path = '' AS $$
 BEGIN
   -- DEF-13: evaluated at execution time, so a revoked privilege takes effect immediately; NULL fails closed.
-  IF _actor IS NULL OR NOT coalesce(public.has_role(_actor, 'super_admin'::public.app_role), false) THEN RAISE EXCEPTION 'not_authorised'; END IF;
+  IF _actor IS NULL OR (auth.uid() IS NOT NULL AND auth.uid() IS DISTINCT FROM _actor) OR NOT coalesce(public.has_role(_actor, 'super_admin'::public.app_role), false) THEN RAISE EXCEPTION 'not_authorised'; END IF;
 END $$;
 
 -- ----------------------------------------------------------------- 8. RPCs
+-- Receipt is not processing completion. A retry after receipt or lost response must still
+-- reconcile/apply movements idempotently. Only completed financial processing may be skipped.
 CREATE FUNCTION public.ingest_provider_financial_event_atomic(_provider text, _environment text, _event_id text, _event_type text, _resource_reference text, _payload_sha256 text)
 RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
-DECLARE existing public.payment_financial_events%ROWTYPE; oid_ uuid;
+DECLARE existing public.payment_financial_events%ROWTYPE; oid_ uuid; matches integer;
 BEGIN
-  SELECT * INTO existing FROM public.payment_financial_events WHERE provider=_provider AND environment=_environment AND provider_event_id=_event_id;
+  IF _provider NOT IN ('paypal','wam') OR _environment NOT IN ('sandbox','staging','production') THEN RAISE EXCEPTION 'invalid_provider_dimensions'; END IF;
+  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(_provider||':'||_environment||':'||_event_id,0));
+  SELECT * INTO existing FROM public.payment_financial_events WHERE provider=_provider AND environment=_environment AND provider_event_id=_event_id FOR UPDATE;
   IF FOUND THEN
-    IF existing.payload_sha256 <> _payload_sha256 THEN RAISE EXCEPTION 'event_payload_conflict'; END IF;
-    RETURN 'duplicate';
+    IF (existing.payload_sha256, existing.event_type, existing.resource_reference) IS DISTINCT FROM (_payload_sha256,_event_type,_resource_reference)
+       THEN RAISE EXCEPTION 'event_payload_conflict'; END IF;
+    RETURN CASE WHEN existing.processing_status='completed' THEN 'duplicate_completed' ELSE 'duplicate_retryable' END;
   END IF;
-  SELECT o.id INTO oid_ FROM public.plan_orders o WHERE o.payment_provider = _provider AND _resource_reference IS NOT NULL
-    AND (o.paypal_order_id = _resource_reference OR o.provider_reference = _resource_reference OR o.provider_transaction_id = _resource_reference)
-    LIMIT 1;
-  INSERT INTO public.payment_financial_events (provider, environment, provider_event_id, event_type, resource_reference, payload_sha256, order_id, matching_status)
-  VALUES (_provider, _environment, _event_id, _event_type, _resource_reference, _payload_sha256, oid_, CASE WHEN oid_ IS NULL THEN 'unmatched' ELSE 'matched' END)
-  ON CONFLICT (provider, environment, provider_event_id) DO NOTHING;
-  IF NOT FOUND THEN RETURN 'duplicate'; END IF;
+  SELECT count(*) INTO matches FROM public.plan_orders o WHERE o.financial_model_version='v2_unified' AND o.payment_provider=_provider
+    AND CASE _provider WHEN 'paypal' THEN o.paypal_environment ELSE o.wam_environment END = _environment
+    AND _resource_reference IS NOT NULL AND (o.paypal_order_id=_resource_reference OR o.provider_reference=_resource_reference OR o.provider_transaction_id=_resource_reference);
+  IF matches > 1 THEN RAISE EXCEPTION 'ambiguous_order_reference'; END IF;
+  IF matches=1 THEN SELECT o.id INTO oid_ FROM public.plan_orders o WHERE o.financial_model_version='v2_unified' AND o.payment_provider=_provider
+    AND CASE _provider WHEN 'paypal' THEN o.paypal_environment ELSE o.wam_environment END = _environment
+    AND (o.paypal_order_id=_resource_reference OR o.provider_reference=_resource_reference OR o.provider_transaction_id=_resource_reference); END IF;
+  INSERT INTO public.payment_financial_events (provider,environment,provider_event_id,event_type,resource_reference,payload_sha256,order_id,matching_status)
+    VALUES (_provider,_environment,_event_id,_event_type,_resource_reference,_payload_sha256,oid_,CASE WHEN oid_ IS NULL THEN 'unmatched' ELSE 'matched' END);
   RETURN CASE WHEN oid_ IS NULL THEN 'recorded_unmatched' ELSE 'recorded' END;
 END $$;
 
@@ -325,12 +348,63 @@ DECLARE e public.payment_financial_events%ROWTYPE; o public.plan_orders%ROWTYPE;
 BEGIN
   SELECT * INTO e FROM public.payment_financial_events WHERE id=_event_row_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'event_not_found'; END IF;
-  IF e.matching_status = 'matched' THEN IF e.order_id = _order_id THEN RETURN 'duplicate'; END IF; RAISE EXCEPTION 'event_already_matched'; END IF;
+  IF e.matching_status='matched' THEN IF e.order_id=_order_id THEN RETURN 'duplicate'; END IF; RAISE EXCEPTION 'event_already_matched'; END IF;
   SELECT * INTO o FROM public.plan_orders WHERE id=_order_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'order_not_found'; END IF;
-  IF o.payment_provider IS DISTINCT FROM e.provider THEN RAISE EXCEPTION 'provider_mismatch'; END IF;
-  UPDATE public.payment_financial_events SET matching_status='matched', order_id=_order_id WHERE id=_event_row_id;
-  RETURN 'matched';
+  IF o.financial_model_version<>'v2_unified' OR o.payment_provider IS DISTINCT FROM e.provider THEN RAISE EXCEPTION 'provider_mismatch'; END IF;
+  IF (CASE e.provider WHEN 'paypal' THEN o.paypal_environment ELSE o.wam_environment END) IS DISTINCT FROM e.environment THEN RAISE EXCEPTION 'environment_mismatch'; END IF;
+  IF e.resource_reference IS NULL OR NOT (e.resource_reference IS NOT DISTINCT FROM o.paypal_order_id OR e.resource_reference IS NOT DISTINCT FROM o.provider_reference OR e.resource_reference IS NOT DISTINCT FROM o.provider_transaction_id)
+    THEN RAISE EXCEPTION 'resource_not_correlated'; END IF;
+  PERFORM public.fin_enter();
+  UPDATE public.payment_financial_events SET matching_status='matched',order_id=_order_id WHERE id=_event_row_id;
+  PERFORM public.fin_leave(); RETURN 'matched';
+END $$;
+
+CREATE FUNCTION public.record_financial_event_processing_atomic(_event_row_id uuid, _completed boolean, _movement_id uuid, _reason text)
+RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE e public.payment_financial_events%ROWTYPE; m public.payment_financial_movements%ROWTYPE;
+BEGIN
+  SELECT * INTO e FROM public.payment_financial_events WHERE id=_event_row_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'event_not_found'; END IF;
+  IF e.processing_status='completed' THEN RETURN 'duplicate_completed'; END IF;
+  IF _completed THEN
+    SELECT * INTO m FROM public.payment_financial_movements WHERE id=_movement_id;
+    IF NOT FOUND OR e.order_id IS DISTINCT FROM m.order_id OR e.provider IS DISTINCT FROM m.provider OR e.environment IS DISTINCT FROM m.environment
+      THEN RAISE EXCEPTION 'event_movement_not_correlated'; END IF;
+  END IF;
+  PERFORM public.fin_enter();
+  UPDATE public.payment_financial_events SET processing_status=CASE WHEN _completed THEN 'completed' ELSE 'retryable' END,
+    processing_attempts=processing_attempts+1,last_processing_reason=left(_reason,500),movement_id=_movement_id WHERE id=_event_row_id;
+  PERFORM public.fin_leave(); RETURN CASE WHEN _completed THEN 'completed' ELSE 'retryable' END;
+END $$;
+
+-- Provider references are linked once, after verified order creation. No price/quote mutation.
+CREATE FUNCTION public.link_financial_provider_order_atomic(_order_id uuid,_provider text,_environment text,_merchant_id text,_resource_reference text,_currency text)
+RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE o public.plan_orders%ROWTYPE;
+BEGIN
+  o:=public.fin_lock_v2_order(_order_id,_provider,_environment,_merchant_id,_currency);
+  IF _resource_reference IS NULL OR btrim(_resource_reference)='' THEN RAISE EXCEPTION 'missing_order_reference'; END IF;
+  IF o.provider_reference IS NOT NULL THEN IF o.provider_reference=_resource_reference THEN RETURN 'duplicate'; END IF; RAISE EXCEPTION 'order_reference_immutable'; END IF;
+  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(_provider||':'||_environment||':'||_resource_reference,1));
+  IF EXISTS (SELECT 1 FROM public.plan_orders WHERE id<>_order_id AND payment_provider=_provider AND
+    CASE _provider WHEN 'paypal' THEN paypal_environment ELSE wam_environment END=_environment
+    AND (provider_reference=_resource_reference OR paypal_order_id=_resource_reference)) THEN RAISE EXCEPTION 'order_reference_not_unique'; END IF;
+  PERFORM public.fin_enter();
+  UPDATE public.plan_orders SET provider_reference=_resource_reference,paypal_order_id=CASE WHEN _provider='paypal' THEN _resource_reference ELSE paypal_order_id END WHERE id=_order_id;
+  PERFORM public.fin_leave(); RETURN 'linked';
+END $$;
+
+CREATE FUNCTION public.record_financial_failure_atomic(_order_id uuid,_provider text,_environment text,_merchant_id text,_currency text,_state text)
+RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE o public.plan_orders%ROWTYPE;
+BEGIN
+  o:=public.fin_lock_v2_order(_order_id,_provider,_environment,_merchant_id,_currency);
+  IF _state NOT IN ('failed','cancelled') THEN RAISE EXCEPTION 'invalid_failure_state'; END IF;
+  IF o.captured_minor>0 OR o.payment_status='paid' THEN RAISE EXCEPTION 'paid_order_failure_forbidden'; END IF;
+  PERFORM public.fin_enter();
+  UPDATE public.plan_orders SET payment_status=_state,settlement_status='failed',financial_state_version=financial_state_version+1 WHERE id=_order_id;
+  PERFORM public.fin_leave(); RETURN 'recorded';
 END $$;
 
 CREATE FUNCTION public.record_financial_capture_atomic(_order_id uuid, _provider text, _environment text, _merchant_id text, _capture_id text, _amount_minor bigint, _currency text)
@@ -340,6 +414,7 @@ BEGIN
   IF _capture_id IS NULL OR btrim(_capture_id) = '' THEN RAISE EXCEPTION 'missing_capture_id'; END IF;
   IF _amount_minor IS NULL OR _amount_minor <= 0 THEN RAISE EXCEPTION 'invalid_amount'; END IF;
   o := public.fin_lock_v2_order(_order_id, _provider, _environment, _merchant_id, _currency);
+  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(_provider||':'||_environment||':'||_capture_id,2));
   SELECT order_id INTO other FROM public.payment_financial_movements WHERE provider=_provider AND environment=_environment
     AND provider_reference=_capture_id AND movement_type IN ('capture','capture_unexpected') LIMIT 1;
   IF other IS NOT NULL AND other <> _order_id THEN RAISE EXCEPTION 'capture_belongs_to_other_order'; END IF;
@@ -380,10 +455,13 @@ BEGIN
   mtype := CASE _state WHEN 'completed' THEN 'refund' WHEN 'pending' THEN 'refund_pending' ELSE 'refund_failed' END;
   SELECT * INTO prior FROM public.payment_financial_movements WHERE provider=_provider AND environment=_environment AND movement_type=mtype AND provider_reference=_refund_id;
   IF FOUND THEN
-    IF prior.order_id <> _order_id OR prior.amount_minor <> _amount_minor THEN RAISE EXCEPTION 'amount_mismatch'; END IF;
+    IF prior.order_id <> _order_id OR prior.amount_minor <> _amount_minor OR prior.related_capture_reference IS DISTINCT FROM _capture_id THEN RAISE EXCEPTION 'amount_mismatch'; END IF;
     RETURN 'duplicate';
   END IF;
-  IF mtype = 'refund' AND o.refunded_minor + o.reversed_minor + _amount_minor > o.captured_minor THEN RAISE EXCEPTION 'refund_exceeds_balance'; END IF;
+  IF EXISTS (SELECT 1 FROM public.payment_financial_movements WHERE provider=_provider AND environment=_environment AND movement_type IN ('refund','refund_pending','refund_failed') AND provider_reference=_refund_id
+     AND (order_id<>_order_id OR amount_minor<>_amount_minor OR related_capture_reference IS DISTINCT FROM _capture_id)) THEN RAISE EXCEPTION 'refund_identity_conflict'; END IF;
+  IF mtype<>'refund' AND EXISTS (SELECT 1 FROM public.payment_financial_movements WHERE order_id=_order_id AND movement_type='refund' AND provider_reference=_refund_id) THEN RAISE EXCEPTION 'refund_already_completed'; END IF;
+  IF mtype = 'refund' AND o.refunded_minor + o.reversed_minor - o.recovered_minor + _amount_minor > o.captured_minor THEN RAISE EXCEPTION 'refund_exceeds_balance'; END IF;
   IF mtype = 'refund' AND EXISTS (SELECT 1 FROM public.payment_financial_movements WHERE order_id=_order_id AND movement_type='refund_failed' AND provider_reference=_refund_id)
     THEN RAISE EXCEPTION 'refund_already_failed'; END IF;
   PERFORM public.fin_enter();
@@ -402,8 +480,8 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.payment_financial_movements WHERE order_id=_order_id AND movement_type='capture' AND provider_reference=_capture_id)
     THEN RAISE EXCEPTION 'capture_not_correlated'; END IF;
   SELECT * INTO prior FROM public.payment_financial_movements WHERE provider=_provider AND environment=_environment AND movement_type='reversal' AND provider_reference=_reversal_id;
-  IF FOUND THEN IF prior.amount_minor <> _amount_minor OR prior.order_id <> _order_id THEN RAISE EXCEPTION 'amount_mismatch'; END IF; RETURN 'duplicate'; END IF;
-  IF o.refunded_minor + o.reversed_minor + _amount_minor > o.captured_minor THEN RAISE EXCEPTION 'reversal_exceeds_balance'; END IF;
+  IF FOUND THEN IF prior.amount_minor <> _amount_minor OR prior.order_id <> _order_id OR prior.related_capture_reference IS DISTINCT FROM _capture_id THEN RAISE EXCEPTION 'amount_mismatch'; END IF; RETURN 'duplicate'; END IF;
+  IF o.refunded_minor + o.reversed_minor - o.recovered_minor + _amount_minor > o.captured_minor THEN RAISE EXCEPTION 'reversal_exceeds_balance'; END IF;
   PERFORM public.fin_enter();
   INSERT INTO public.payment_financial_movements (order_id, provider, environment, movement_type, provider_reference, related_capture_reference, amount_minor, currency)
   VALUES (_order_id, _provider, _environment, 'reversal', _reversal_id, _capture_id, _amount_minor, _currency);
@@ -420,7 +498,9 @@ BEGIN
   mtype := 'dispute_' || _state;
   IF mtype <> 'dispute_opened' AND NOT EXISTS (SELECT 1 FROM public.payment_financial_movements WHERE order_id=_order_id AND movement_type='dispute_opened' AND provider_reference=_dispute_id)
     THEN RAISE EXCEPTION 'dispute_not_opened'; END IF;
+  IF EXISTS (SELECT 1 FROM public.payment_financial_movements WHERE provider=_provider AND environment=_environment AND movement_type LIKE 'dispute_%' AND provider_reference=_dispute_id AND order_id<>_order_id) THEN RAISE EXCEPTION 'dispute_belongs_to_other_order'; END IF;
   IF EXISTS (SELECT 1 FROM public.payment_financial_movements WHERE provider=_provider AND environment=_environment AND movement_type=mtype AND provider_reference=_dispute_id) THEN RETURN 'duplicate'; END IF;
+  IF mtype<>'dispute_opened' AND EXISTS (SELECT 1 FROM public.payment_financial_movements WHERE order_id=_order_id AND provider_reference=_dispute_id AND movement_type IN ('dispute_resolved_won','dispute_resolved_lost')) THEN RAISE EXCEPTION 'dispute_terminal_conflict'; END IF;
   PERFORM public.fin_enter();
   INSERT INTO public.payment_financial_movements (order_id, provider, environment, movement_type, provider_reference, amount_minor, currency)
   VALUES (_order_id, _provider, _environment, mtype, _dispute_id, 0, _currency);
@@ -428,7 +508,7 @@ BEGIN
   PERFORM public.fin_leave(); RETURN 'recorded';
 END $$;
 
-CREATE FUNCTION public.record_financial_recovery_atomic(_order_id uuid, _provider text, _environment text, _merchant_id text, _recovery_id text, _amount_minor bigint, _currency text)
+CREATE FUNCTION public.record_financial_recovery_atomic(_order_id uuid, _provider text, _environment text, _merchant_id text, _reversal_id text, _recovery_id text, _amount_minor bigint, _currency text)
 RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 DECLARE o public.plan_orders%ROWTYPE; prior public.payment_financial_movements%ROWTYPE;
 BEGIN
@@ -436,33 +516,40 @@ BEGIN
   o := public.fin_lock_v2_order(_order_id, _provider, _environment, _merchant_id, _currency);
   SELECT * INTO prior FROM public.payment_financial_movements WHERE provider=_provider AND environment=_environment AND movement_type='recovery' AND provider_reference=_recovery_id;
   IF FOUND THEN IF prior.amount_minor <> _amount_minor OR prior.order_id <> _order_id THEN RAISE EXCEPTION 'amount_mismatch'; END IF; RETURN 'duplicate'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.payment_financial_movements WHERE order_id=_order_id AND movement_type='reversal' AND provider_reference=_reversal_id) THEN RAISE EXCEPTION 'reversal_not_correlated'; END IF;
+  IF _amount_minor + coalesce((SELECT sum(amount_minor) FROM public.payment_financial_movements WHERE order_id=_order_id AND movement_type='recovery' AND related_capture_reference=_reversal_id),0) >
+    (SELECT amount_minor FROM public.payment_financial_movements WHERE order_id=_order_id AND movement_type='reversal' AND provider_reference=_reversal_id) THEN RAISE EXCEPTION 'recovery_exceeds_losses'; END IF;
   IF o.recovered_minor + _amount_minor > o.reversed_minor THEN RAISE EXCEPTION 'recovery_exceeds_losses'; END IF; -- DEF-18
   PERFORM public.fin_enter();
-  INSERT INTO public.payment_financial_movements (order_id, provider, environment, movement_type, provider_reference, amount_minor, currency)
-  VALUES (_order_id, _provider, _environment, 'recovery', _recovery_id, _amount_minor, _currency);
+  INSERT INTO public.payment_financial_movements (order_id, provider, environment, movement_type, provider_reference, related_capture_reference, amount_minor, currency)
+  VALUES (_order_id, _provider, _environment, 'recovery', _recovery_id, _reversal_id, _amount_minor, _currency);
   PERFORM public.fin_recompute(_order_id, NULL); -- hold preserved
   PERFORM public.fin_leave(); RETURN 'recorded';
 END $$;
 
-CREATE FUNCTION public.record_reconciliation_attempt_atomic(_order_id uuid, _source text, _observed_status text, _observed_amount_minor bigint, _observed_currency text)
+-- Full balance-vector reconciliation from independent provider resource retrieval.
+-- Service caller MUST verify the provider response; a database cannot call PayPal/WAM.
+-- Discrepancy resolution requires Super Admin and fresh matching evidence; it never releases the hold.
+CREATE FUNCTION public.record_reconciliation_attempt_atomic(_order_id uuid,_provider text,_environment text,_merchant_id text,_resource_reference text,_currency text,
+  _observed_status text,_captured bigint,_refunded bigint,_reversed bigint,_recovered bigint,_evidence_sha256 text,_resolve_actor uuid DEFAULT NULL)
 RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 DECLARE o public.plan_orders%ROWTYPE; res text;
 BEGIN
-  SELECT * INTO o FROM public.plan_orders WHERE id=_order_id FOR UPDATE;
-  IF NOT FOUND THEN RAISE EXCEPTION 'order_not_found'; END IF;
-  IF o.financial_model_version <> 'v2_unified' THEN RAISE EXCEPTION 'legacy_order_not_tracked'; END IF;
-  res := CASE WHEN _observed_status IS NULL OR _observed_status = 'unavailable' THEN 'unavailable'
-              WHEN _observed_status = 'COMPLETED' AND _observed_amount_minor = o.captured_minor AND _observed_currency = o.settlement_currency AND o.captured_minor > 0 THEN 'matched'
-              ELSE 'discrepancy' END;
+  o:=public.fin_lock_v2_order(_order_id,_provider,_environment,_merchant_id,_currency);
+  IF _resource_reference IS NULL OR _resource_reference IS DISTINCT FROM o.provider_transaction_id THEN RAISE EXCEPTION 'resource_not_correlated'; END IF;
+  res:=CASE WHEN _observed_status='unavailable' THEN 'unavailable' WHEN _observed_status='COMPLETED'
+    AND (_captured,_refunded,_reversed,_recovered) IS NOT DISTINCT FROM (o.captured_minor,o.refunded_minor,o.reversed_minor,o.recovered_minor) AND o.captured_minor>0 THEN 'matched' ELSE 'discrepancy' END;
   PERFORM public.fin_enter();
-  INSERT INTO public.payment_reconciliation_attempts (order_id, source, observed_status, observed_amount_minor, observed_currency, result)
-  VALUES (_order_id, _source, coalesce(_observed_status,'unavailable'), _observed_amount_minor, _observed_currency, res);
-  IF res = 'matched' AND o.reconciliation_status = 'pending' THEN
-    UPDATE public.plan_orders SET reconciliation_status='matched' WHERE id=_order_id;
-  ELSIF res = 'discrepancy' THEN
-    UPDATE public.plan_orders SET reconciliation_status='discrepancy' WHERE id=_order_id;
+  INSERT INTO public.payment_reconciliation_attempts (order_id,source,observed_status,observed_amount_minor,observed_currency,result,provider,environment,merchant_id,resource_reference,observed_refunded_minor,observed_reversed_minor,observed_recovered_minor,evidence_sha256)
+  VALUES (_order_id,'provider_status_lookup',_observed_status,_captured,_currency,res,_provider,_environment,_merchant_id,_resource_reference,_refunded,_reversed,_recovered,_evidence_sha256);
+  IF res='matched' AND o.reconciliation_status='discrepancy' THEN
+    PERFORM public.fin_require_super_admin(_resolve_actor);
+    IF EXISTS (SELECT 1 FROM public.payment_financial_movements WHERE order_id=_order_id AND movement_type='capture_unexpected') THEN RAISE EXCEPTION 'unresolved_extra_capture'; END IF;
+    INSERT INTO public.payment_administrative_decisions (order_id,actor_user_id,decision,reason,financial_state_version)
+      VALUES (_order_id,_resolve_actor,'resolve_discrepancy','Fresh independently verified matching provider evidence',o.financial_state_version);
   END IF;
-  PERFORM public.fin_recompute(_order_id, CASE WHEN res='discrepancy' THEN 'reconciliation_discrepancy' ELSE NULL END);
+  IF res IN ('matched','discrepancy') THEN UPDATE public.plan_orders SET reconciliation_status=res WHERE id=_order_id; END IF;
+  PERFORM public.fin_recompute(_order_id,CASE WHEN res='discrepancy' THEN 'reconciliation_discrepancy' ELSE NULL END);
   PERFORM public.fin_leave(); RETURN res;
 END $$;
 
@@ -555,7 +642,7 @@ END $$;
 DO $$ DECLARE f text; BEGIN
   FOR f IN SELECT p.oid::regprocedure::text FROM pg_proc p WHERE p.pronamespace='public'::regnamespace AND p.proname IN
     ('fin_append_only_guard','fin_event_guard','fin_fulfilment_guard','fin_plan_order_guard','fin_enter','fin_leave','fin_lock_v2_order','fin_recompute','fin_require_super_admin',
-     'ingest_provider_financial_event_atomic','match_financial_event_atomic','record_financial_capture_atomic','record_financial_refund_atomic','record_financial_reversal_atomic',
+     'ingest_provider_financial_event_atomic','match_financial_event_atomic','record_financial_event_processing_atomic','link_financial_provider_order_atomic','record_financial_failure_atomic','record_financial_capture_atomic','record_financial_refund_atomic','record_financial_reversal_atomic',
      'record_financial_dispute_atomic','record_financial_recovery_atomic','record_reconciliation_attempt_atomic','place_financial_hold_atomic','release_financial_hold_atomic',
      'approve_desktop_licence_fulfilment_atomic','record_desktop_issuance_result_atomic')
   LOOP EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', f); END LOOP;
@@ -563,7 +650,8 @@ END $$;
 GRANT EXECUTE ON FUNCTION public.ingest_provider_financial_event_atomic(text,text,text,text,text,text), public.match_financial_event_atomic(uuid,uuid),
   public.record_financial_capture_atomic(uuid,text,text,text,text,bigint,text), public.record_financial_refund_atomic(uuid,text,text,text,text,text,bigint,text,text),
   public.record_financial_reversal_atomic(uuid,text,text,text,text,text,bigint,text), public.record_financial_dispute_atomic(uuid,text,text,text,text,text,text),
-  public.record_financial_recovery_atomic(uuid,text,text,text,text,bigint,text), public.record_reconciliation_attempt_atomic(uuid,text,text,bigint,text),
+  public.record_financial_recovery_atomic(uuid,text,text,text,text,text,bigint,text), public.record_reconciliation_attempt_atomic(uuid,text,text,text,text,text,text,bigint,bigint,bigint,bigint,text,uuid),
+  public.record_financial_event_processing_atomic(uuid,boolean,uuid,text),public.link_financial_provider_order_atomic(uuid,text,text,text,text,text),public.record_financial_failure_atomic(uuid,text,text,text,text,text),
   public.place_financial_hold_atomic(uuid,uuid,text), public.release_financial_hold_atomic(uuid,uuid,text,bigint),
   public.approve_desktop_licence_fulfilment_atomic(uuid,uuid,text,bigint), public.record_desktop_issuance_result_atomic(uuid,uuid,text,text) TO service_role;
 

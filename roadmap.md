@@ -63,3 +63,10 @@
 - [ ] Approve atomic adverse-event/refund-state migration and existing-credential provider-read approach (management decision).
 - [ ] Approve deployment separately and verify corrected intended endpoint before creating/approving a new US-buyer USD 50 monthly test.
 - [ ] Verify genuine signed completion, atomic duplicate/out-of-order handling and zero access activation before any annual test (awaiting prior approvals and US Personal sandbox buyer).
+
+## W6-CORR-01 — restricted corrective work
+- [ ] Correct/version the nine W6 documents and preserve the MD-01–MD-32 directive.
+- [ ] Reconstruct RC2 SQL, rollback, fixtures and isolated acceptance/concurrency verification; preserve new checksums and downloadable backup.
+- [ ] Prepare separate Founding Users and commercial pricing candidates; no shared migrations or active-handler edits.
+- [ ] Report application compatibility, provider status and approval gates without claiming deployment readiness.
+- [ ] Shared migration, application deployment, payment tests and signing await separate management approval.
